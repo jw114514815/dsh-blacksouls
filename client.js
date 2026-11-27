@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     /** 与 package.json 的 name 一致；同时也是主题覆盖层的 source 身份。 */
     const PKG = 'dsh-blacksouls'
     /** 版本号：三处（package.json / index.js / client.js）由 tools/bump.mjs 一起改。 */
-    const VERSION = '5.51.1'
+    const VERSION = '5.51.2'
     /** 对外接口版本：破坏性变更才 +1，只增不减。 */
     const API_VERSION = 1
     /** locale 命名空间。 */
@@ -540,6 +540,10 @@ ${DARK_FACE_SKIN_CSS}
   /* 左上角让出牌位给头像 */
   position:relative !important;
   padding-left:118px !important;
+  /* 兜底墨色：宿主里没套 --dsw-alias-* 的裸文本节点（状态行、分隔符之类）
+     只会照抄 body 的 color，浅色方案下那就是近黑，压在牌背上等于消失。
+     钉在这里让"没写颜色的字"也一律取本皮肤的亮墨。 */
+  color:var(--dsbs-ink) !important;
 }
 
 /* ── 左右侧边栏：同一套牌背 + 玫瑰框 ─────────────────────────────────
@@ -576,6 +580,9 @@ html[data-dsbs-font-app] select{
   --dsw-specific-sidebar-tint:rgba(120,24,48,.16) !important;
   --dsw-specific-sidebar-wash-top:transparent !important;
   --dsw-specific-sidebar-wash-bottom:transparent !important;
+  /* 兜底墨色：没套 --dsw-alias-* 的裸文本会照抄 body 的 color，
+     浅色方案下就是近黑字压暗牌背。钉成本皮肤的亮墨，深浅方案都读得清。 */
+  color:var(--dsbs-ink) !important;
 }
 /* 全屏的右栏 panel 铺满整个窗口：边框收细、圆角去掉，免得把窗口边缘啃掉一圈，
    也避免 14px 圆角在全屏四角露出底下的会话区 */
@@ -1156,7 +1163,7 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
     background-clip:padding-box;
     image-rendering:pixelated;
     box-shadow:0 10px 28px rgba(0,0,0,.55);
-    color:#e9d9cd; /* 浮窗永远是深色牌子，不吃浅色主题的墨色 */
+    color:var(--dsbs-ink); /* 浮窗永远是深色牌子：取本皮肤的亮墨，不吃浅色主题的墨色 */
     font-family:var(--dsbs-font,inherit);
     user-select:none;
     overflow:visible;
@@ -1291,7 +1298,7 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
   }
   [data-dsbs-recap-menu-list] button{
     font:inherit;font-size:12px;line-height:1.6;text-align:left;
-    padding:3px 8px;color:#e9d9cd;background:none;border:0;border-radius:5px;
+    padding:3px 8px;color:var(--dsbs-ink);background:none;border:0;border-radius:5px;
     cursor:pointer;white-space:nowrap;
   }
   [data-dsbs-recap-menu-list] button[data-active="true"]{
@@ -1306,7 +1313,7 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
   [data-dsbs-recap-body]{
     flex:1 1 auto;min-height:0;overflow:auto;
     padding:2px 2px 0;font-size:14px;line-height:1.72;
-    color:#e9d9cd; /* 浮窗永远是深色牌子，不吃浅色主题的墨色 */
+    color:var(--dsbs-ink); /* 浮窗永远是深色牌子：取本皮肤的亮墨，不吃浅色主题的墨色 */
     text-shadow:0 1px 0 rgba(0,0,0,.55);
     user-select:text;
   }
