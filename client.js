@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     /** 与 package.json 的 name 一致；同时也是主题覆盖层的 source 身份。 */
     const PKG = 'dsh-blacksouls'
     /** 版本号：三处（package.json / index.js / client.js）由 tools/bump.mjs 一起改。 */
-    const VERSION = '5.51.0'
+    const VERSION = '5.51.1'
     /** 对外接口版本：破坏性变更才 +1，只增不减。 */
     const API_VERSION = 1
     /** locale 命名空间。 */
@@ -367,6 +367,59 @@ const CLIENT_ID = 'dsh-blacksouls'
      * 只引用别名 token；字面色值仅出现在"美术"上（纹理 + 阴影 + 牌背暗角），
      * 这些位置本来就是固定画面，不随 light/dark 变化。
      * ------------------------------------------------------------------ */
+    /* ── 深色美术面里的 token 钉桩 ───────────────────────────────────────
+     * [data-dsbs-pane]/[data-dsbs-composer]/[data-dsbs-recap] 这三处的底色是
+     * 写死的深色牌背（纹理是画，不随 light/dark 变），但 SKINS 的 light 列给的
+     * 是"近黑墨色"——于是浅色方案下侧栏标题、输入框正文、旁注浮窗全成了黑字压
+     * 黑底。宿主组件一律走 var(--dsw-alias-*) 取色，所以只要在这三处自己的
+     * scope 里把 token 钉成该皮肤的 dark 值，宿主自带的一切文字就自动翻成亮色，
+     * 不必逐个元素硬刷 color。
+     * ------------------------------------------------------------------ */
+    const DARK_FACES = ['[data-dsbs-pane]', '[data-dsbs-composer]', '[data-dsbs-recap]']
+    /* 宿主 CSS 模块在用、但不在那 14 个 token 覆盖层里的几个（InputBar.module.css 等） */
+    const EXTRA_DARK_DECLS = {
+      '--dsw-alias-label-tertiary': '#c9b0a6',
+      '--dsw-alias-label-caption': '#bda399',
+      '--dsw-alias-label-on-color': '#1a0d10',
+      '--dsw-alias-border-l4': 'rgba(150,44,60,.55)',
+      '--dsw-alias-state-business-primary': '#ff96b9',
+      '--dsw-alias-interactive-bg-hover': 'rgba(180,50,80,.22)',
+    }
+
+    /**
+     * 生成"深色面内部"的 token 声明串：某套皮肤的 dark 列 + 补漏的几个 + 插件
+     * 自己的字色变量。
+     * @param {string} skinId - souls / candle / ashen
+     * @returns {string} CSS 声明串
+     */
+    function darkFaceDecls(skinId) {
+      const skin = SKINS[skinId] || SKINS[DEFAULT_SKIN] || {}
+      const rows = []
+      for (const [name, pair] of Object.entries(skin)) {
+        const value = pair && typeof pair === 'object' ? pair.dark : null
+        if (typeof value === 'string' && value) rows.push(`${name}:${value};`)
+      }
+      for (const [name, value] of Object.entries(EXTRA_DARK_DECLS)) rows.push(`${name}:${value};`)
+      /* 插件自己写的字色变量也一起钉：否则 --dsbs-ink 仍是浅色方案那套近黑 */
+      rows.push(
+        '--dsbs-ink:#e9d9cd;',
+        '--dsbs-ink-soft:#dcc4b8;',
+        '--dsbs-head:#e8c88a;',
+        '--dsbs-strong:#f6e4cf;',
+        '--dsbs-code-bg:rgba(120,24,48,.28);',
+        '--dsbs-code-ink:#ffd9c9;',
+        '--dsbs-rule:rgba(200,60,90,.55);',
+        '--dsbs-link:#ff9cbb;',
+      )
+      return rows.join('')
+    }
+    /* 兜底：没有 data-dsbs-skin 时按默认皮肤钉，免得属性没写上就退回黑字 */
+    const DARK_FACE_BASE = `${DARK_FACES.join(',\n')}{${darkFaceDecls(DEFAULT_SKIN)}}`
+    /* 每套皮肤一条：选择器比兜底多一层属性，所以天然覆盖 */
+    const DARK_FACE_SKIN_CSS = SKIN_ORDER.map((id) => `${DARK_FACES
+      .map((sel) => `:root[data-dsbs-skin="${id}"] ${sel}`)
+      .join(',\n')}{${darkFaceDecls(id)}}`).join('\n')
+
     const CSS = `
 /* 明暗方案下的"墨色"：聊天流正文颜色跟着走，对话框本身是深色美术，不随方案变 */
 :root{
@@ -389,6 +442,11 @@ const CLIENT_ID = 'dsh-blacksouls'
   --dsbs-rule:rgba(150,40,60,.32);
   --dsbs-link:#a32544;
 }
+
+/* 深色牌背三件套（侧栏 / 输入区 / 旁注浮窗）内部一律用暗色那套 token：
+ * 底色是写死的深色美术，墨色就必须钉在 dark 列，否则浅色方案下就是黑压黑。 */
+${DARK_FACE_BASE}
+${DARK_FACE_SKIN_CSS}
 
 /* 浅色主题下，代码块和表格也要跟着翻过来，否则金底白字看不见 */
 :root[data-dsbs-scheme="light"] [data-dsbs-chat] pre{
@@ -442,16 +500,28 @@ const CLIENT_ID = 'dsh-blacksouls'
       background:transparent !important;
       background-image:none !important;
     }
+    /* 输入区正文：dsbs 的输入面是 Lexical 的 contenteditable（宿主
+     * ComposerContentEditable 渲染 <div data-composer-input role="textbox">），
+     * 根本不是 textarea —— 老规则打的是 textarea，所以文字一直用宿主的
+     * var(--dsw-alias-label-primary)（浅色方案=近黑）。这里把 [data-composer-input]
+     * 及其子节点、role=textbox、textarea 全收进来，取色也改走 token。 */
+    [data-dsbs-composer] [data-composer-input],
+    [data-dsbs-composer] [data-composer-input] *,
+    [data-dsbs-composer] [contenteditable],
+    [data-dsbs-composer] [contenteditable] *,
+    [data-dsbs-composer] [role="textbox"],
+    [data-dsbs-composer] [role="textbox"] *,
     [data-dsbs-composer] textarea,
-    [data-dsbs-composer] [contenteditable="true"],
     [data-dsbs-composer] input[type="text"]{
       background:transparent !important;
-      color:#f0e3d6 !important;
+      color:var(--dsbs-ink) !important;
       caret-color:#ff96b9 !important;
       text-shadow:0 1px 1px rgba(0,0,0,.85);
     }
+    [data-dsbs-composer] [data-composer-placeholder],
+    [data-dsbs-composer] [data-composer-input][data-placeholder]::before,
     [data-dsbs-composer] textarea::placeholder{
-      color:rgba(233,217,205,.40) !important;
+      color:rgba(233,217,205,.42) !important;
     }
 
     /* 真正的输入容器：像素玫瑰边框 + 牌背纹理（由 markComposer 打标记触发） */
@@ -1151,7 +1221,8 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
     left:84px;top:32px;width:calc(100% - 96px);min-width:0;
   }
 
-  /* 左上角的小菜单：不碰它就不出现 */
+  /* 左上角的小菜单：常态半可见 —— 以前是 opacity:0，只靠 hover 显形，
+   * 于是"怎么关都关不掉"：唯一的关闭入口根本看不见。 */
   [data-dsbs-recap-menu-btn]{
     position:absolute;left:2px;top:12px;z-index:9;
     width:20px;height:20px;padding:0;
@@ -1159,7 +1230,7 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
     font:inherit;font-size:12px;line-height:1;
     color:#f4e6d6;background:rgba(14,6,9,.9);
     border:1px solid rgba(200,60,90,.45);border-radius:6px;
-    cursor:pointer;opacity:0;transition:opacity .12s ease;
+    cursor:pointer;opacity:.62;transition:opacity .12s ease;
   }
   [data-dsbs-recap-menu-btn][data-dsbs-skew]::after{
     content:'';position:absolute;right:-3px;top:-3px;width:6px;height:6px;border-radius:50%;
@@ -1167,7 +1238,20 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
   }
 
   [data-dsbs-recap]:hover [data-dsbs-recap-menu-btn],
-  [data-dsbs-recap-menu-btn]:focus-visible{opacity:.92;}
+  [data-dsbs-recap-menu-btn]:focus-visible{opacity:.95;}
+
+  /* 右上角常驻的关闭钮：鼠标点得着、键盘 Tab 得到一个，不用先摸出 ⋯ */
+  [data-dsbs-recap-close]{
+    position:absolute;right:12px;top:0;z-index:10;
+    width:22px;height:22px;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    font:inherit;font-size:15px;line-height:1;font-family:"Yu Mincho","MS Mincho",serif;
+    color:#f3d6dd;background:rgba(14,6,9,.9);
+    border:1px solid rgba(200,60,90,.45);border-radius:6px;
+    cursor:pointer;opacity:.9;transition:opacity .12s ease,color .12s ease;
+  }
+  [data-dsbs-recap-close]:hover{opacity:1;color:#ffe0e7;border-color:rgba(255,150,185,.8);}
+  [data-dsbs-recap-close]:focus-visible{outline:2px solid rgba(255,150,185,.7);outline-offset:2px;}
 
   [data-dsbs-recap-menu-list]{
     position:absolute;left:104px;top:38px;z-index:8;max-height:calc(100% - 46px);overflow:auto;
@@ -1186,9 +1270,10 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
   white-space:nowrap;
 }
 
-  /* 输入区左上角的「点评」入口：以前没有样式，会被 flex 排到最右 */
+  /* 输入区左侧的「点评」入口：以前 top:50% 正好压在 88px 头像牌位的中下缘，
+     截图里就是"胶囊糊在人脸上"。现在贴到左侧条的最下沿，避开头像。 */
   [data-dsbs-recap-open]{
-    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    position:absolute;left:12px;top:auto;bottom:6px;transform:none;
     z-index:4;display:inline-flex;align-items:center;gap:4px;
     padding:3px 11px;border-radius:999px;
     font:inherit;font-size:12px;line-height:1.4;cursor:pointer;
@@ -1261,17 +1346,29 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
   }
   [data-dsbs-recap-status]:empty{display:none;}
 
-  /* 设置：从菜单里点开，浮在正文上方 */
+  /* 设置：从菜单里点开。以前是 position:absolute + left/right/bottom 直接压在
+   * 正文上，而且只有"焦点在窗内按 Esc"或再点一次 ⋯→设置 才收得掉 —— 鼠标党
+   * 就是关不掉。现在改成在 flow 里占位（正文自己让出高度，不再被遮），并且
+   * 自带 × 关闭钮，点窗外任意处也会收。 */
   [data-dsbs-recap-settings]{
-    position:absolute;left:110px;right:14px;bottom:10px;z-index:9;
+    position:relative;left:auto;right:auto;bottom:auto;top:auto;z-index:9;
     display:flex;flex-direction:column;gap:6px;
-    padding:10px 12px;
+    margin-top:6px;padding:10px 12px;
+    max-height:60%;overflow:auto;
     background:rgba(10,4,6,.97);
     border:1px solid rgba(200,60,90,.4);border-radius:10px;
     box-shadow:0 10px 24px rgba(0,0,0,.6);
     font-size:12px;
   }
   [data-dsbs-recap-settings][hidden]{display:none;}
+  [data-dsbs-recap-settings-close]{
+    position:absolute;right:4px;top:4px;width:18px;height:18px;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    font:inherit;font-size:13px;line-height:1;
+    color:#e7c2cd;background:transparent;border:1px solid rgba(200,60,90,.35);border-radius:5px;
+    cursor:pointer;opacity:.8;
+  }
+  [data-dsbs-recap-settings-close]:hover{opacity:1;color:#ffe0e7;}
   [data-dsbs-recap-settings] input[type="range"]{
     -webkit-appearance:none;appearance:none;
     width:100%;height:14px;margin:0;background:transparent;cursor:pointer;
@@ -1797,6 +1894,16 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
             minimal: String((error && error.message) || error).slice(0, 160),
           }
         }
+        /* 额外字段并进来：auditDom() 之类的体检结果要真的落到日志里，
+         * 否则 reportDiag 只发 stage/error，等于白量。同名（tag/version/chat…）
+         * 以既有字段为准，别让调用方把结构改味。 */
+        if (extra && typeof extra === 'object' && !extra.error) {
+          for (const [key, value] of Object.entries(extra)) {
+            if (key === 'tag' || key === 'version' || key === 'error' || key === 'stack') continue
+            if (payload[key] !== undefined) continue
+            payload[key] = value
+          }
+        }
         fetch(`${API}/diag`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-dsbs-client': CLIENT_ID },
@@ -1858,6 +1965,185 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
       } catch { return null }
     }
 
+    /** 取一个元素的计算颜色（拿不到就 null）——用来判断"字到底画成什么色"。 */
+    function colorOf(el) {
+      try {
+        if (!el) return null
+        const style = getComputedStyle(el)
+        return {
+          c: style.color,
+          fs: style.fontSize,
+          op: style.opacity,
+          vis: style.visibility,
+          dp: style.display,
+        }
+      } catch { return null }
+    }
+
+    /** 把 rgb()/rgba() 串解成 [r,g,b,a]；解不出返回 null。 */
+    function parseRgb(value) {
+      const m = String(value || '').match(/rgba?\(([^)]+)\)/)
+      if (!m) return null
+      const parts = m[1].split(',').map((v) => Number(v.trim()))
+      if (parts.length < 3 || parts.slice(0, 3).some((v) => !Number.isFinite(v))) return null
+      return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1]
+    }
+
+    /** WCAG 相对亮度。 */
+    function relLuminance(rgb) {
+      const f = (v) => {
+        const c = v / 255
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+      }
+      return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2])
+    }
+
+    /**
+     * 直接量"这段字到底看不看得见"：拿元素自己的字色，往上找第一个真正画了
+     * 颜色的底，算 WCAG 对比度。美术面（背景图）会和底色叠在一起，所以同时
+     * 报 art 标记 —— 有 art 时对比度只是下限，真实只会更高。
+     * @param {Element|null} el
+     * @returns {{ratio:number,ink:string,bg:string,art:boolean}|null}
+     */
+    function inkContrast(el) {
+      try {
+        if (!el) return null
+        const ink = parseRgb(getComputedStyle(el).color)
+        if (!ink) return null
+        let node = el
+        let art = false
+        let bg = null
+        for (let i = 0; i < 14 && node; i += 1) {
+          const style = getComputedStyle(node)
+          if (String(style.backgroundImage || 'none') !== 'none') art = true
+          const color = parseRgb(style.backgroundColor)
+          if (color && color[3] > 0.05) { bg = color; break }
+          node = node.parentElement
+        }
+        if (!bg) return { ratio: null, ink: getComputedStyle(el).color, bg: 'none', art }
+        const a = relLuminance(ink) + 0.05
+        const b = relLuminance(bg) + 0.05
+        const ratio = a > b ? a / b : b / a
+        return { ratio: Math.round(ratio * 100) / 100, ink: getComputedStyle(el).color, bg: getComputedStyle(node).backgroundColor, art }
+      } catch { return null }
+    }
+
+    /**
+     * 现场体检：把"文字到底能不能看见"这件事变成可读的数字，而不是靠截图猜。
+     * 只在启动后打两条（1.5s / 6s），不占心跳带宽。
+     * @returns {object}
+     */
+    function auditDom() {
+      const out = {}
+      try {
+        const doc = document.documentElement
+        out.scheme = doc.getAttribute('data-dsbs-scheme')
+        out.skin = doc.getAttribute('data-dsbs-skin')
+        out.counts = countMarks()
+        out.chat = document.querySelectorAll('[data-dsbs-chat]').length
+        const chatEl = document.querySelector('[data-dsbs-chat]')
+        out.chatNode = chatEl ? (chatEl.getAttribute('data-conversation-scroll') !== null ? 'scroll' : 'other') : null
+        out.chatInk = colorOf(chatEl)
+        out.chatText = colorOf(chatEl && chatEl.querySelector('p,li,h1,h2,td'))
+        const pane = document.querySelector('[data-dsbs-pane]')
+        out.paneInk = colorOf(pane)
+        out.paneText = colorOf(pane && pane.querySelector('a,button,span,div'))
+        const input = document.querySelector('[data-composer-input]')
+        out.inputFound = Boolean(input)
+        out.inputInk = colorOf(input)
+        out.inputColorAttr = input ? getComputedStyle(input).color : null
+        const composer = document.querySelector('[data-dsbs-composer]')
+        out.tokenComposer = composer ? getComputedStyle(composer).getPropertyValue('--dsw-alias-label-primary').trim() : null
+        out.tokenPane = pane ? getComputedStyle(pane).getPropertyValue('--dsw-alias-label-primary').trim() : null
+        out.tokenRoot = getComputedStyle(doc).getPropertyValue('--dsw-alias-label-primary').trim()
+        /* 钉桩是否真的是"生效的那一层"：border-l4 是宿主两套方案都不会给的值，
+         * 只要深色面里读出来是我钉的那串，就证明钉桩赢在层叠里（与明暗无关）。 */
+        out.tokens = {
+          l4Composer: composer ? getComputedStyle(composer).getPropertyValue('--dsw-alias-border-l4').trim() : null,
+          l4Pane: pane ? getComputedStyle(pane).getPropertyValue('--dsw-alias-border-l4').trim() : null,
+          l4Root: getComputedStyle(doc).getPropertyValue('--dsw-alias-border-l4').trim(),
+          inkComposer: composer ? getComputedStyle(composer).getPropertyValue('--dsbs-ink').trim() : null,
+          inkRoot: getComputedStyle(doc).getPropertyValue('--dsbs-ink').trim(),
+        }
+        out.contrast = {
+          input: inkContrast(input),
+          pane: inkContrast(pane && (pane.querySelector('span,button,a,div') || pane)),
+          chat: inkContrast(chatEl && (chatEl.querySelector('p,li,td') || chatEl)),
+        }
+        /* 输入区左侧那两块（头像牌位 / 点评胶囊）到底有没有压在一起：直接报矩形 */
+        out.chip = rectOf('[data-dsbs-recap-open]')
+        out.face = rectOf('[data-dsbs-face]')
+        out.chipOverFace = (() => {
+          const a = out.chip
+          const b = out.face
+          if (!a || !b) return null
+          const ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x))
+          const oy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+          return { ox, oy, area: ox * oy }
+        })()
+        /* 页面里所有"够大"的 img：用来抓那种来历不明的大图（灯箱 / 预览 / 忘记收的浮层） */
+        out.images = (() => {
+          const rows = []
+          try {
+            for (const img of document.querySelectorAll('img')) {
+              const r = img.getBoundingClientRect()
+              if (r.width < 120 && r.height < 120) continue
+              const near = []
+              for (const m of ['data-dsbs-face', 'data-dsbs-recap', 'data-dsbs-picker', 'data-dsbs-pane', 'data-dsbs-composer', 'data-dsbs-chat']) {
+                try { if (img.closest('[' + m + ']')) near.push(m) } catch { /* 忽略 */ }
+              }
+              rows.push({
+                src: String(img.currentSrc || img.src || '').split('/').pop().split('?')[0].slice(0, 40),
+                x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
+                cls: String(img.className || '').slice(0, 40),
+                near: near.map((n) => n.replace('data-dsbs-', '')),
+              })
+              if (rows.length >= 8) break
+            }
+          } catch { /* 忽略 */ }
+          return rows
+        })()
+        out.spots = (() => {
+          const pts = [
+            ['sidebarLeft', Math.round(innerWidth * 0.05), Math.round(innerHeight * 0.22)],
+            ['chatMid', Math.round(innerWidth * 0.5), Math.round(innerHeight * 0.45)],
+            ['composer', Math.round(innerWidth * 0.5), Math.round(innerHeight - 60)],
+          ]
+          const rows = {}
+          try {
+            for (const [name, x, y] of pts) {
+              let node = document.elementFromPoint(x, y)
+              const chain = []
+              for (let i = 0; i < 4 && node; i += 1) {
+                const marks = ['data-dsbs-face', 'data-dsbs-recap', 'data-dsbs-picker', 'data-dsbs-pane', 'data-dsbs-composer', 'data-dsbs-chat', 'data-composer-input']
+                  .filter((m) => { try { return node.closest('[' + m + ']') !== null } catch { return false } })
+                chain.push(String(node.tagName).toLowerCase() + (node.className ? '.' + String(node.className).split(' ')[0].slice(0, 24) : '') + (marks.length ? '{' + marks.join('+') + '}' : ''))
+                node = node.parentElement
+              }
+              rows[name] = chain
+            }
+          } catch { /* 忽略 */ }
+          return rows
+        })()
+        out.recap = recapEl && recapEl.root
+          ? { open: !recapEl.root.hidden, settings: Boolean(recapEl.settings && !recapEl.settings.hidden), rect: rectOf('[data-dsbs-recap]') }
+          : null
+        out.picker = Boolean(document.querySelector('[data-dsbs-picker]'))
+        out.dock = document.querySelectorAll('[data-dockkit-host="dock"] [data-dockkit-pane]').length
+        const el = document.activeElement
+        if (el) {
+          out.active = {
+            tag: el.tagName,
+            hit: ['data-composer-input', 'data-dsbs-composer', 'data-conversation-scroll', 'data-dsbs-recap']
+              .filter((a) => { try { return el.closest('[' + a + ']') !== null } catch { return false } }),
+          }
+        }
+      } catch (error) {
+        out.error = String(error && error.message ? error.message : error)
+      }
+      return out
+    }
+
     function reportBeat() {      try {
         beatCount += 1
         fetch(`${API}/diag`, {
@@ -1877,6 +2163,10 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
             /* 截图会给出「上一帧」（窗口被遮住时 DWM 只回缓存画面），
              * 所以「边框到底画没画」只能问 DOM：这里报真实的计算样式。 */
             paint: paintProbe(),
+            /* 文字可见性：chat=打上标记的会话节点数，*Ink=实际算出来的字色 */
+            chat: document.querySelectorAll('[data-dsbs-chat]').length,
+            paneInk: (colorOf(document.querySelector('[data-dsbs-pane]')) || {}).c || null,
+            inputInk: (colorOf(document.querySelector('[data-composer-input]')) || {}).c || null,
           }),
           keepalive: true,
         }).catch(() => {})
@@ -2493,7 +2783,43 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
         event.stopPropagation()
         menu.hidden = true
         settings.hidden = !settings.hidden
+        /* 面板现在在 flow 里占位，窗子会长高：重算一次位置，免得展开后下缘掉出视口 */
+        placeRecap(root)
+        if (!settings.hidden) {
+          try { toneRow.querySelector('button')?.focus({ preventScroll: true }) } catch { /* 忽略 */ }
+        }
       })
+
+      /* 右上角常驻关闭钮：以前整个浮窗只有"hover 出 ⋯ → 菜单 → 关闭"这一条
+       * 路，鼠标用户根本摸不到，于是就成了"悬浮窗关不掉"。 */
+      const closeBtn = document.createElement('button')
+      closeBtn.type = 'button'
+      closeBtn.setAttribute('data-dsbs-recap-close', '')
+      closeBtn.setAttribute('data-dsbs-recap-stop', 'close')
+      closeBtn.setAttribute('aria-label', translate('recap.close'))
+      closeBtn.setAttribute('title', translate('recap.close'))
+      closeBtn.textContent = '\u00d7'
+      closeBtn.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        closeRecap()
+      })
+
+      /* 设置面板自己的 × —— 面板里能直接收，不用再摸回 ⋯ 菜单 */
+      const settingsClose = document.createElement('button')
+      settingsClose.type = 'button'
+      settingsClose.setAttribute('data-dsbs-recap-settings-close', '')
+      settingsClose.setAttribute('data-dsbs-recap-stop', 'settings:close')
+      settingsClose.setAttribute('aria-label', translate('recap.close'))
+      settingsClose.setAttribute('title', translate('recap.close'))
+      settingsClose.textContent = '\u00d7'
+      settingsClose.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        settings.hidden = true
+        placeRecap(root)
+      })
+      settings.prepend(settingsClose)
 
       grip.addEventListener('keydown', (event) => {
         const step = gripStep(event.key, event)
@@ -2520,6 +2846,7 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
         }
         if (action === 'close-settings') {
           settings.hidden = true
+          placeRecap(root)
           try { gearItem.focus({ preventScroll: true }) } catch { /* 忽略 */ }
           return
         }
@@ -2537,7 +2864,42 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
       menuHint.setAttribute('role', 'presentation')
       menuHint.textContent = translate('recap.hotkey')
       menu.appendChild(menuHint)
-      root.append(face, plate, menuBtn, menu, body, status, settings, grip)
+      root.append(face, plate, menuBtn, menu, body, status, settings, grip, closeBtn)
+
+      /* 点窗外任意处：先收设置、再收菜单（窗口本身不关，除非用户去按 ×/Esc） */
+      const onOutsideDown = (event) => {
+        try {
+          if (!root.isConnected || root.hidden) return
+          const target = event.target
+          if (target instanceof Node && root.contains(target)) return
+          if (!settings.hidden) { settings.hidden = true; placeRecap(root); reportDiag('outside-close', 'settings') }
+          if (!menu.hidden) {
+            menu.hidden = true
+            menuBtn.setAttribute('aria-expanded', 'false')
+          }
+        } catch { /* 忽略 */ }
+      }
+      /* 文档级 Esc：以前只挂在 root 的 keydown 上，焦点不在窗里就完全没反应。
+       * 焦点在窗内时一律交回 root 自己的 handler —— 否则 capture 阶段先关掉菜单、
+       * 冒泡到 root 时状态已经变了，一次 Esc 会连窗口一起关掉。 */
+      const onDocKeydown = (event) => {
+        try {
+          if (!root.isConnected || root.hidden) return
+          if (root.contains(document.activeElement)) return
+          const action = recapKeyAction(event.key, { menuOpen: !menu.hidden, settingsOpen: !settings.hidden })
+          if (!action) return
+          if (action === 'close-menu') { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); event.preventDefault(); return }
+          if (action === 'close-settings') { settings.hidden = true; placeRecap(root); event.preventDefault(); return }
+          event.preventDefault()
+          closeRecap()
+        } catch { /* 忽略 */ }
+      }
+      document.addEventListener('pointerdown', onOutsideDown, true)
+      document.addEventListener('keydown', onDocKeydown, true)
+      const dropDocListeners = () => {
+        try { document.removeEventListener('pointerdown', onOutsideDown, true) } catch { /* 忽略 */ }
+        try { document.removeEventListener('keydown', onDocKeydown, true) } catch { /* 忽略 */ }
+      }
 
       /* 拖动：按住名札拖，位置落盘 */
       let drag = null
@@ -2664,7 +3026,7 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
         unhookDoc('pointercancel', endGrip)
       }
 
-      recapEl = { root, face, faceImg, plate, menu, menuBtn, grip, body, status, chips, sentenceInput, widthInput, settings, offRuntime, cancelDrag, cancelGrip, dropWinResize }
+      recapEl = { root, face, faceImg, plate, menu, menuBtn, grip, body, status, chips, sentenceInput, widthInput, settings, closeBtn, settingsClose, offRuntime, cancelDrag, cancelGrip, dropWinResize, dropDocListeners }
       syncRecapSettings()
       applySkewBadge()
       return recapEl
@@ -2845,6 +3207,9 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
       }
       if (recapEl && typeof recapEl.offRuntime === 'function') {
         try { recapEl.offRuntime() } catch { /* 忽略 */ }
+      }
+      if (recapEl && typeof recapEl.dropDocListeners === 'function') {
+        try { recapEl.dropDocListeners() } catch { /* 忽略 */ }
       }
       recapEl = null
       recapBusy = false
@@ -3983,14 +4348,33 @@ let repairNote = null
           }
           marked.add(node)
         }
+
+        markChat()
       }
 
-      // 对话流：只打一个标记，样式全靠元素选择器（p/h2/pre/blockquote…）和
-      // 少数保守的 [class*="userStack"] 命中，不猜 Harness 内部哈希类名。
-      const chatScroll = document.querySelector('[data-conversation-scroll]') || document.querySelector('[data-conversation-content]') || document.querySelector('[data-conversation-region]')
-      if (chatScroll && chatScroll.setAttribute) {
-        if (!chatScroll.hasAttribute('data-dsbs-chat')) chatScroll.setAttribute('data-dsbs-chat', '')
-        chatMarked.add(chatScroll)
+      /* 对话流：一个标记撑起整套排版/配色。
+       * 宿主契约（app.asar 里的 ConversationContent.tsx）：外层 div.body 带
+       * data-conversation-content + data-conversation-session + data-conversation-
+       * region="chat"，里面 div.scrollBody 带 data-conversation-scroll。
+       * 以前只在建表时 querySelector 取"第一个命中的元素"跑一次 —— 那一刻会话
+       * 还没挂上，于是 data-dsbs-chat 从头到尾是 0，聊天流样式整块失效。
+       * 现在每次 apply 都重算、四个锚点全打，掉队的按差集清掉。 */
+      function markChat() {
+        const CHAT_SELECTORS = '[data-conversation-scroll],[data-conversation-region="chat"],[data-conversation-content],[data-conversation-session]'
+        const next = new Set()
+        try {
+          for (const node of document.querySelectorAll(CHAT_SELECTORS)) next.add(node)
+        } catch { /* 选择器不被支持就算了，不影响侧栏 */ }
+        for (const node of [...chatMarked]) {
+          if (!next.has(node) || !node.isConnected) {
+            node.removeAttribute('data-dsbs-chat')
+            chatMarked.delete(node)
+          }
+        }
+        for (const node of next) {
+          if (!node.hasAttribute('data-dsbs-chat')) node.setAttribute('data-dsbs-chat', '')
+          chatMarked.add(node)
+        }
       }
 
       const schedule = perFrame(apply)
@@ -4129,7 +4513,13 @@ let repairNote = null
           type: 'button',
           'data-dsbs-recap-open': '',
           title: t('recap.open'),
-          onClick: (event) => { event.preventDefault(); openRecap() },
+          onClick: (event) => {
+          event.preventDefault()
+          // 一个入口既是开也是关：以前永远只 open，浮窗开着的时候再点一下毫无反应
+          const open = Boolean(recapEl && recapEl.root && !recapEl.root.hidden)
+          if (open) closeRecap()
+          else openRecap()
+        },
         }, t('recap.open')),
       )
     }
@@ -4203,6 +4593,11 @@ let repairNote = null
         }, `${PKG}: error hook`)
         reportDiag('apply-stage', 'errhook')
         if (typeof setTimeout === 'function') setTimeout(() => reportDiag('apply', 'mounted'), 1500)
+        /* 现场体检：会话是异步挂上来的，所以打两条（1.5s 与 6s） */
+        if (typeof setTimeout === 'function') {
+          setTimeout(() => reportDiag('audit', auditDom()), 1500)
+          setTimeout(() => reportDiag('audit', auditDom()), 6000)
+        }
         ctx.effect(() => () => { try { disposeRecap() } catch { /* 已卸载 */ } }, `${PKG}: recap`)
 
         /* 2) 全局配色层 */
@@ -4212,6 +4607,12 @@ let repairNote = null
         /** 应用一套皮肤。同 source 再次调用会整体替换该层，切换不必先 dispose。 */
         function applySkin(id) {
           const key = SKINS[id] ? id : DEFAULT_SKIN
+          /* 深色牌背面的 token 钉桩是按皮肤分规则的（见 DARK_FACE_SKIN_CSS），
+           * 所以这里必须把当前皮肤写到 <html> 上，否则钉桩对不上皮肤。 */
+          try {
+            const doc = document.documentElement
+            if (doc && doc.getAttribute('data-dsbs-skin') !== key) doc.setAttribute('data-dsbs-skin', key)
+          } catch { /* 忽略 */ }
           if (!theme || typeof theme.overrideTokens !== 'function') return
           try {
             disposeLayer = theme.overrideTokens(PKG, SKINS[key])

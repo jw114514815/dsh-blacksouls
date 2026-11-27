@@ -3,6 +3,37 @@
 逐轮开发细节（每一轮改了什么、为什么、闸门怎么判、踩了哪些坑）记在
 `docs/DETAIL.md`（也在仓库里）。这里只列对外可见的变化。
 
+## 5.51.1
+
+- 修：浅色方案下侧栏、输入区、点评浮窗里的字看不见。这三块的美术底是硬画的
+  深色牌背，文字颜色却走 `--dsw-alias-*`，跟着应用明暗方案翻成近黑 —— 两套体系
+  对不上。现在在这三块深色面内部把 14 个语义 token 钉成该皮肤的深色列（另补
+  `label-tertiary` / `label-caption` / `label-on-color` / `border-l4` /
+  `state-business-primary` / `interactive-bg-hover` 六个宿主另用的），宿主自带
+  组件自动跟着翻亮，不再逐个元素硬刷 `color`。
+- 修：输入框里打的字是黑的。主题选择器一直打 `textarea`，而宿主输入框是 Lexical 的
+  `div[contenteditable][role="textbox"][data-composer-input]`，那条规则从来没命中过。
+  选择器已扩到 `[data-composer-input]` / `[contenteditable]` / `[role="textbox"]`
+  及其子节点，占位符（`[data-composer-placeholder]`）也补上了。
+- 修：会话正文的排版与配色整块失效（真机 `audit` 里 `chat:0`）。打标只在建表时跑
+  一次、且用单元素 `querySelector`，那一刻会话还没挂上来。改为每帧跑、选择器取
+  并集（scroll / region / content / session 四个属性）、全量打标并按差集清标记。
+- 修：点评浮窗关不掉。原来唯一的关闭入口是藏在 12px 美术边框里、`opacity:0` 只在
+  hover 时显形的 20×20「⋯」，再进菜单点一次「关闭」。现在：右上角常驻 `×`；
+  「⋯」常态 `opacity:.62`；输入区「点评」胶囊变成开关（开着再点就关）；文档级捕获
+  监听让「点窗外」收菜单/设置，Esc 在焦点不在窗内时也能关窗。
+- 修：设置面板用 `position:absolute` 盖住正文，且面板自己没有关闭控件。改成 flow
+  内排布（`position:relative` + 最高 60% + 自带滚动），面板内补 `×`，开合后重算落点。
+- 修：一次 Esc 会把窗口和菜单一起关掉（文档级捕获先改状态，root 的分层 Esc 又跑
+  一遍）。焦点在窗内一律交回 root 处理。
+- 修：「点评」胶囊压住 88px 头像的底沿 4px（`chipOverFace.area:172`），挪到左侧栏下沿。
+- 增：体检探针 `audit`（启动后 1.5s / 6s 各一条）：`tokens`（`--dsw-alias-border-l4`
+  在深色面内是否等于我钉的那串 —— 宿主两套方案都不会给这个值，读出来就证明钉桩
+  赢在层叠里）、`contrast`{`input`,`pane`,`chat`}（沿祖先找实色底算 WCAG 对比度）、
+  `chipOverFace`（胶囊与头像交叠面积）、`images`（>120px 的图及其 `data-dsbs-*` 祖先
+  命中）、`spots`（三处 `elementFromPoint` 的祖先链）。心跳也补了 `chat` /
+  `paneInk` / `inputInk` 三个字段。
+
 ## 5.51.0
 
 - 修：点评浮窗会自行给玩家起昵称。系统提示词里原来的称呼行只是一条信息，

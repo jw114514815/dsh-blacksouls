@@ -23,3 +23,6 @@ docs/_lines_snap.html
 docs/_r186.html
 docs/_r186.png
 docs/faces-roster.webp
+
+# ── 本轮排查产物（截图 / 反编译源码 / 语法检查副本，不进仓库）───────────
+_diag/
