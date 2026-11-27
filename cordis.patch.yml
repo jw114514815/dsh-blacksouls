@@ -1,0 +1,6 @@
+- insert:
+    - id: blacksouls-theme
+      name: dsh-blacksouls
+      config:
+        skin: souls
+        showSkins: true

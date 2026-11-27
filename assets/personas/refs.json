@@ -1,0 +1,141 @@
+{
+  "schema": 3,
+  "source": "麓仁岬（bilibili：space.bilibili.com/36324027）人物志系列",
+  "note": "集数与标题取自 UP 投稿列表（bilibili API /x/space/wbi/arc/search）；只收能对上角色名的条目。",
+  "refs": {
+    "多萝西": {
+      "episode": 1,
+      "title": "身为最强魔法使的我转生成为女孩子？",
+      "url": "https://www.bilibili.com/video/BV1vT411L7DM/"
+    },
+    "伊丽莎白": {
+      "episode": 2,
+      "title": "被神明操纵的贵妇人",
+      "url": "https://www.bilibili.com/video/BV18a411d7oF/"
+    },
+    "克缇": {
+      "episode": 5,
+      "title": "纯真而暴虐的公主",
+      "url": "https://www.bilibili.com/video/BV16s4y1k7XF/"
+    },
+    "比尔": {
+      "episode": 8,
+      "title": "无可奈何的三重苦",
+      "url": "https://www.bilibili.com/video/BV1e94y1b7aR/"
+    },
+    "伊迪斯（三女）": {
+      "episode": 9,
+      "title": "癫狂之人与笼中之鸟",
+      "url": "https://www.bilibili.com/video/BV1PN4y1D7ac/"
+    },
+    "福尔摩斯": {
+      "episode": 9,
+      "title": "癫狂之人与笼中之鸟",
+      "url": "https://www.bilibili.com/video/BV1PN4y1D7ac/"
+    },
+    "玛丽·安": {
+      "episode": 10,
+      "title": "“迎来没有救赎的结局，才是我的最爱啊”",
+      "url": "https://www.bilibili.com/video/BV1QC4y1S77f/"
+    },
+    "罗丽娜": {
+      "episode": 11,
+      "title": "爱而不得的傲娇大小姐",
+      "url": "https://www.bilibili.com/video/BV1ix4y1y7qk/"
+    },
+    "罗莉娜（长女）": {
+      "episode": 11,
+      "title": "爱而不得的傲娇大小姐",
+      "url": "https://www.bilibili.com/video/BV1ix4y1y7qk/"
+    },
+    "诺登": {
+      "episode": 12,
+      "title": "“我的结局，并非是不幸的”",
+      "url": "https://www.bilibili.com/video/BV1ZJ4m177vn/"
+    },
+    "希夏": {
+      "episode": 15,
+      "title": "愚鸟和芋虫的惨烈修罗场！",
+      "url": "https://www.bilibili.com/video/BV1n11YYnE6q/"
+    },
+    "渡渡": {
+      "episode": 15,
+      "title": "愚鸟和芋虫的惨烈修罗场！",
+      "url": "https://www.bilibili.com/video/BV1n11YYnE6q/"
+    },
+    "班达斯奈奇": {
+      "episode": 16,
+      "title": "肆虐不思议国的三噩梦是什么样的存在？",
+      "url": "https://www.bilibili.com/video/BV1oVN3ehEes/"
+    },
+    "贾布加布": {
+      "episode": 16,
+      "title": "肆虐不思议国的三噩梦是什么样的存在？",
+      "url": "https://www.bilibili.com/video/BV1oVN3ehEes/"
+    },
+    "贾巴沃克": {
+      "episode": 17,
+      "title": "创造支配者的扭曲恶龙",
+      "url": "https://www.bilibili.com/video/BV1asRsYNEpg/"
+    },
+    "梅贝尔": {
+      "episode": 18,
+      "title": "“其实呢，我是分辨不出酒的味道的...”",
+      "url": "https://www.bilibili.com/video/BV1jmGQzxEkg/"
+    },
+    "弗洛伦斯": {
+      "episode": 19,
+      "title": "绝望国度中的夜莺",
+      "url": "https://www.bilibili.com/video/BV1P1ckz2EwS/"
+    },
+    "奈亚·拉托提普": {
+      "episode": 20,
+      "title": "虚假的黑幕，真实的败犬",
+      "url": "https://www.bilibili.com/video/BV1bLgY6qE2u/"
+    }
+  },
+  "orphans": [
+    {
+      "episode": 3,
+      "label": "沃伯尔",
+      "title": "英雄与诅咒",
+      "url": "https://www.bilibili.com/video/BV1Sd4y1a7it/",
+      "note": "有人物志视频，但这套头像表里没有她的脸，只作参考、不可换人"
+    },
+    {
+      "episode": 4,
+      "label": "大工",
+      "title": "向神明祈求的朝圣者",
+      "url": "https://www.bilibili.com/video/BV1q3411R7uy/",
+      "note": "有人物志视频，但这套头像表里没有她的脸，只作参考、不可换人"
+    },
+    {
+      "episode": 6,
+      "label": "圣女贞德",
+      "title": "永远无法逃脱被烧死的真实",
+      "url": "https://www.bilibili.com/video/BV1Xu411b7WF/",
+      "note": "有人物志视频，但这套头像表里没有她的脸，只作参考、不可换人"
+    },
+    {
+      "episode": 7,
+      "label": "断罪者米兰达",
+      "title": "米兰达？还是梅丽菲利亚？",
+      "url": "https://www.bilibili.com/video/BV1Mm4y1p7XK/",
+      "note": "有人物志视频，但这套头像表里没有她的脸，只作参考、不可换人"
+    },
+    {
+      "episode": 13,
+      "label": "艾露玛",
+      "title": "少女和诱拐犯",
+      "url": "https://www.bilibili.com/video/BV11H4y1A7xC/",
+      "note": "有人物志视频，但这套头像表里没有她的脸，只作参考、不可换人"
+    },
+    {
+      "episode": 14,
+      "label": "普利凯特",
+      "title": "来自少女的至死不渝之爱",
+      "url": "https://www.bilibili.com/video/BV1sCvWesEkf/",
+      "note": "有人物志视频，但这套头像表里没有她的脸，只作参考、不可换人"
+    }
+  ]
+}

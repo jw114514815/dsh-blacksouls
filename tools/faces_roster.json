@@ -1,0 +1,350 @@
+{
+  "version": 2,
+  "note": "名字优先取 BLACK SOULS 2 汉化补丁里的 Actor/敌人名；找不到的保留音译并在 note 里标注。",
+  "excludeNote": "未收录：RPG Maker 通用素材（8e81334d/DS_Actor20/KH05_faces_VXAce_01/face071a/face073b/face079b/影1-5）、野兽杂兵（にわとり/ねこ/ねずみ/いぬ/ろば/あし/バッタ/シロクマ/チワワ/ahiru/hituzi/niku/me/poro/ぱんぷ/ばにー/プリ/ぱと/ほし/ガンマン 及全部「狂」变体）。",
+  "portraits": [
+    {
+      "sheet": "アリス・リデル",
+      "cell": 0,
+      "name": "爱丽丝·利德尔",
+      "tier": "main",
+      "note": "主角"
+    },
+    {
+      "sheet": "アリス・リデル２",
+      "cell": 0,
+      "name": "奈亚·拉托提普",
+      "tier": "main",
+      "note": "用户指定名（该表脸部为黑色空洞，与奈亚的子嗣形象一致）"
+    },
+    {
+      "sheet": "アリス・ドール",
+      "cell": 0,
+      "name": "古兰·吉涅尔",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "妹アリス",
+      "cell": 0,
+      "name": "妹妹爱丽丝",
+      "tier": "main",
+      "note": "BS2 关键"
+    },
+    {
+      "sheet": "母アリス",
+      "cell": 0,
+      "name": "母亲爱丽丝",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "娘アリス",
+      "cell": 0,
+      "name": "女儿爱丽丝",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "長女",
+      "cell": 0,
+      "name": "罗莉娜（长女）",
+      "tier": "sub",
+      "note": "2dfan：長女ロリーナ・リデル＝长女罗莉娜·利德尔，本名录缩写以免撑破头像格"
+    },
+    {
+      "sheet": "次女",
+      "cell": 0,
+      "name": "次女爱丽丝",
+      "tier": "sub",
+      "note": "namu：利德尔家次女即爱丽丝·利德尔本人"
+    },
+    {
+      "sheet": "三女",
+      "cell": 0,
+      "name": "伊迪斯（三女）",
+      "tier": "sub",
+      "note": "2dfan：三女イーディス・リデル＝三女伊迪斯·利德尔"
+    },
+    {
+      "sheet": "紅ずきん",
+      "cell": 0,
+      "name": "小红帽",
+      "tier": "main",
+      "note": "BS1 女主"
+    },
+    {
+      "sheet": "チェシャ猫",
+      "cell": 0,
+      "name": "柴郡猫",
+      "tier": "main",
+      "note": ""
+    },
+    {
+      "sheet": "シーシャ",
+      "cell": 0,
+      "name": "希夏",
+      "tier": "sub",
+      "note": "CN 补丁『芋虫希夏／成虫希夏』"
+    },
+    {
+      "sheet": "帽子屋",
+      "cell": 0,
+      "name": "哈塔",
+      "tier": "main",
+      "note": "CN 补丁『疯帽子哈塔』"
+    },
+    {
+      "sheet": "三月兎",
+      "cell": 0,
+      "name": "赫伊尔",
+      "tier": "main",
+      "note": "CN 补丁『三月兔赫伊尔』"
+    },
+    {
+      "sheet": "眠り鼠",
+      "cell": 0,
+      "name": "山眠",
+      "tier": "main",
+      "note": "CN 补丁『睡鼠山眠』"
+    },
+    {
+      "sheet": "眠り鼠2",
+      "cell": 0,
+      "name": "山眠（二）",
+      "tier": "sub",
+      "note": "CN 补丁『睡鼠山眠』的第二套立绘"
+    },
+    {
+      "sheet": "公爵夫人",
+      "cell": 0,
+      "name": "玛格丽塔",
+      "tier": "main",
+      "note": "CN 补丁『公爵夫人玛格丽塔』"
+    },
+    {
+      "sheet": "hain",
+      "cell": 0,
+      "name": "海因",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "ジャバ",
+      "cell": 0,
+      "name": "贾巴沃克",
+      "tier": "main",
+      "note": ""
+    },
+    {
+      "sheet": "ジャブ",
+      "cell": 0,
+      "name": "贾布加布",
+      "tier": "sub",
+      "note": "CN 补丁 Actor 名"
+    },
+    {
+      "sheet": "グリフィ",
+      "cell": 0,
+      "name": "格里菲",
+      "tier": "sub",
+      "note": "CN 补丁『秃狮子格里菲』"
+    },
+    {
+      "sheet": "ウミガメ",
+      "cell": 0,
+      "name": "假海龟",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "ゲルダ２",
+      "cell": 0,
+      "name": "格尔达",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "トゥ双子",
+      "cell": 0,
+      "name": "崔德尔",
+      "tier": "sub",
+      "note": "CN 补丁『崔德尔·达姆／崔德尔·蒂』"
+    },
+    {
+      "sheet": "メアリー",
+      "cell": 0,
+      "name": "玛丽·安",
+      "tier": "main",
+      "note": "萌娘百科：メアリー＝玛丽·安（本名莉耶芙，另称玛丽苏）"
+    },
+    {
+      "sheet": "メイベル",
+      "cell": 0,
+      "name": "梅贝尔",
+      "tier": "main",
+      "note": ""
+    },
+    {
+      "sheet": "doro",
+      "cell": 0,
+      "name": "多萝西",
+      "tier": "main",
+      "note": "萌娘百科：魔女ドロシー＝魔女多萝西（另译桃乐丝）"
+    },
+    {
+      "sheet": "eriza",
+      "cell": 0,
+      "name": "伊丽莎白",
+      "tier": "main",
+      "note": "萌娘百科：魂の貴婦人エリザベート＝魂之贵妇人伊丽莎白"
+    },
+    {
+      "sheet": "フローレンス",
+      "cell": 0,
+      "name": "弗洛伦斯",
+      "tier": "sub",
+      "note": "CN 补丁 Actor 名"
+    },
+    {
+      "sheet": "ユニス",
+      "cell": 0,
+      "name": "尤妮丝",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "リンダメア",
+      "cell": 0,
+      "name": "琳达梅尔",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "ロリーナ",
+      "cell": 0,
+      "name": "罗丽娜",
+      "tier": "sub",
+      "note": "敌人头衔 心脏女王ロリーナー；心跳向的正式称呼为心脏女王罗丽娜"
+    },
+    {
+      "sheet": "ランジェ",
+      "cell": 0,
+      "name": "兰洁莉娜",
+      "tier": "sub",
+      "note": "2dfan/贴吧：暴杀天使ランジェリーナ＝兰洁莉娜"
+    },
+    {
+      "sheet": "カーナッキ",
+      "cell": 0,
+      "name": "卡纳奇",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "シヴーチ",
+      "cell": 0,
+      "name": "希伏契",
+      "tier": "sub",
+      "note": "CN 补丁 Actor 名"
+    },
+    {
+      "sheet": "シヨ",
+      "cell": 0,
+      "name": "紫夜",
+      "tier": "sub",
+      "note": "CN 补丁 Actor 名"
+    },
+    {
+      "sheet": "クティ",
+      "cell": 0,
+      "name": "克缇",
+      "tier": "sub",
+      "note": "CN 补丁 Actor 名"
+    },
+    {
+      "sheet": "ノーデ",
+      "cell": 0,
+      "name": "诺登",
+      "tier": "sub",
+      "note": "CN 补丁『白之女王诺登』"
+    },
+    {
+      "sheet": "ライデン",
+      "cell": 0,
+      "name": "莱登",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "ロルド",
+      "cell": 0,
+      "name": "洛德",
+      "tier": "sub",
+      "note": "用户指定名（素材表 ロルド）"
+    },
+    {
+      "sheet": "ハン２",
+      "cell": 0,
+      "name": "雏鸟",
+      "tier": "sub",
+      "note": "用户指定名（素材表 ハン２）"
+    },
+    {
+      "sheet": "バン",
+      "cell": 0,
+      "name": "班达斯奈奇",
+      "tier": "sub",
+      "note": "CN 补丁 Actor 名（Bandersnatch）"
+    },
+    {
+      "sheet": "ビク",
+      "cell": 0,
+      "name": "维多利亚",
+      "tier": "sub",
+      "note": "CN 补丁『淫魔兽维多利亚』"
+    },
+    {
+      "sheet": "ビル",
+      "cell": 0,
+      "name": "比尔",
+      "tier": "sub",
+      "note": ""
+    },
+    {
+      "sheet": "ブラ",
+      "cell": 0,
+      "name": "布莱克维尔",
+      "tier": "sub",
+      "note": "2dfan：医師ブラックウェル＝医师布莱克维尔"
+    },
+    {
+      "sheet": "ドド",
+      "cell": 0,
+      "name": "渡渡",
+      "tier": "sub",
+      "note": "CN 补丁『愚鸟渡渡』"
+    },
+    {
+      "sheet": "ホームズ",
+      "cell": 0,
+      "name": "福尔摩斯",
+      "tier": "main",
+      "note": ""
+    },
+    {
+      "sheet": "うさぎ騎士",
+      "cell": 0,
+      "name": "巴纳伊",
+      "tier": "main",
+      "note": "汉化补丁 Actor 名 バナ伊（兔骑士）；2dfan 作 兎騎士ヴァーナイ，另译维尔奈"
+    },
+    {
+      "sheet": "蛇神",
+      "cell": 0,
+      "name": "蛇神",
+      "tier": "foe",
+      "note": ""
+    }
+  ]
+}

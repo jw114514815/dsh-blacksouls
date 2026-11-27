@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Blacksouls theme">
+  <defs>
+    <linearGradient id="bs-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6c887"/>
+      <stop offset="0.55" stop-color="#c8a45a"/>
+      <stop offset="1" stop-color="#8a5a20"/>
+    </linearGradient>
+    <radialGradient id="bs-glow" cx="0.5" cy="0.44" r="0.52">
+      <stop offset="0" stop-color="#f6dc9c" stop-opacity="0.45"/>
+      <stop offset="0.6" stop-color="#c8a45a" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#c8a45a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 底：暖黑 -->
+  <rect width="36" height="36" rx="9" fill="#0b0908"/>
+  <rect x="0.6" y="0.6" width="34.8" height="34.8" rx="8.4" fill="none" stroke="#4a3a31" stroke-width="1.2"/>
+  <circle cx="18" cy="17" r="13" fill="url(#bs-glow)"/>
+
+  <!-- 外环 -->
+  <circle cx="18" cy="18" r="12.2" fill="none" stroke="url(#bs-gold)" stroke-width="1" opacity="0.55"/>
+
+  <!-- 四角星 -->
+  <path d="M18 5.6 20.5 15.5 30.4 18 20.5 20.5 18 30.4 15.5 20.5 5.6 18 15.5 15.5Z"
+        fill="none" stroke="url(#bs-gold)" stroke-width="1.5" stroke-linejoin="round"/>
+
+  <!-- 烛火 -->
+  <path d="M18 12.4c1.9 2.1 2.9 3.5 2.9 5.1 0 1.7-1.3 2.9-2.9 2.9s-2.9-1.2-2.9-2.9c0-1.6 1-3 2.9-5.1Z"
+        fill="url(#bs-gold)"/>
+  <circle cx="18" cy="21.7" r="1.3" fill="#0b0908" opacity="0.35"/>
+</svg>
