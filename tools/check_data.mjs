@@ -4508,6 +4508,96 @@ try {
   check('第 200 轮闸', false, String(error && error.message))
 }
 
+// ── 第 201 轮：关系卡上的 quote，引的那一句得真的在说对方 ──
+// 第 196 轮只核了「quoteLine 那一行里有没有这句话」，没核那句话是不是在说对方 ——
+// 把 quoteLine 指到一张卡开头那句独白上，只要字对得上，门就不响。
+// 这里补两条能机器判的：①引的那一行必须提到对方的名号（键名 / title 段 / 别名 / sheet /
+// callName，去括号注释与去姓简称都算）；②切片引用必须切在句读边界上，不能从词中间切
+// （「不好」切成「好」这种，字数没变、意思反了，任何按字数核的门都看不出来）。
+try {
+  const idx201 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const html201 = readFileSync(new URL('../docs/lines.html', import.meta.url), 'utf8')
+  const m201 = html201.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)
+  const LD201 = m201 ? JSON.parse(m201[1]) : {}
+  const cell201 = (n, i) => {
+    const rows = Array.isArray(LD201[n]) ? LD201[n] : []
+    const row = rows[i - 1]
+    return Array.isArray(row) ? String(row[0] == null ? '' : row[0]) : String(row == null ? '' : row)
+  }
+  const short201 = (x) => {
+    const base = String(x == null ? '' : x).replace(/[（(][^)）]*[)）]/g, '').trim()
+    const out = new Set()
+    if (base) out.add(base)
+    for (const sep of ['\u00b7', '\u30fb', ' ', '\u3000']) {
+      if (base.includes(sep)) {
+        const parts = base.split(sep).filter(Boolean)
+        for (const one of [parts[0], parts[parts.length - 1]]) {
+          if (one && Array.from(one).length >= 2) out.add(one)
+        }
+      }
+    }
+    return [...out].filter((one) => Array.from(one).length >= 2)
+  }
+  const pool201 = {}
+  for (const [n, p] of Object.entries(idx201)) {
+    if (n === '_meta' || !p || typeof p !== 'object') continue
+    const bag = new Set([n])
+    for (const part of String(p.title || '').split('/')) if (part.trim()) bag.add(part.trim())
+    for (const a of (p.aliases || [])) if (!String(a).startsWith('(?')) bag.add(String(a))
+    if (p.sheet) bag.add(String(p.sheet))
+    const pool = new Set()
+    for (const one of bag) for (const w of short201(one)) pool.add(w)
+    pool201[n] = pool
+  }
+  const BOUND201 = new Set(Array.from(' \u3000,\uff0c.\u3002;\uff1b:\uff1a!\uff01?\uff1f\u3001\u00b7\u30fb~\uff5e\u2026\u2025\u300c\u300d\u300e\u300f()\uff08\uff09[]\u3010\u3011<>\u300a\u300b"\'\u201c\u201d\u2018\u2019-\u2014\u30fc\u266a\u2665\u2661'))
+  const bad201a = []
+  const bad201b = []
+  let q201 = 0
+  let named201 = 0
+  let slice201 = 0
+  for (const [name, p] of Object.entries(idx201)) {
+    if (name === '_meta' || !p || typeof p !== 'object') continue
+    for (const r of (p.relations || [])) {
+      const q = String((r && r.quote) || '')
+      const ql = Number((r && r.quoteLine) || 0)
+      if (!q.trim() || !(ql > 0)) continue
+      q201++
+      const line = cell201(name, ql)
+      const pool = new Set()
+      for (const one of String(r.name || '').split('/')) {
+        const key = one.trim()
+        if (!key) continue
+        for (const w of (pool201[key] || short201(key))) pool.add(w)
+      }
+      if (r.callName) for (const w of short201(r.callName)) pool.add(w)
+      const hit = [...pool].filter((w) => line.includes(w))
+      if (hit.length) named201++
+      else bad201a.push(`${name}->${r.name || ''}:L${ql} 那一行没提对方「${line.slice(0, 20)}」`)
+      if (r.quoteBefore || r.quoteAfter) {
+        slice201++
+        const pos = line.indexOf(q)
+        if (pos >= 0) {
+          const pre = line.slice(0, pos)
+          const post = line.slice(pos + q.length)
+          const preOk = !pre || BOUND201.has(pre[pre.length - 1])
+          const postOk = !post || BOUND201.has(post[0])
+          if (!preOk || !postOk) {
+            bad201b.push(`${name}->${r.name || ''}:L${ql} 切片切断「${(pre.slice(-1) || '') + q.slice(0, 10) + (post.slice(0, 1) || '')}」`)
+          }
+        }
+      }
+    }
+  }
+  check('第 201 轮：带 quote 的关系，引的那一行都提到了对方',
+    bad201a.length === 0 && q201 >= 45 && named201 === q201,
+    `引文 ${q201} 条 / 提到对方 ${named201} 条 / 没提 ${bad201a.length} 条 | ${bad201a.slice(0, 2).join(' ; ')}`)
+  check('第 201 轮：切片引用切在句读边界上，不从词中间切',
+    bad201b.length === 0 && slice201 >= 20,
+    `切片 ${slice201} 条 / 切断 ${bad201b.length} 条 | ${bad201b.slice(0, 2).join(' ; ')}`)
+} catch (error) {
+  check('第 201 轮闸', false, String(error && error.message))
+}
+
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)
 for (const row of rows) {
   if (!row.ok) console.log(`✗ ${row.name}  ${row.detail ? '→ ' + row.detail : ''}`)
