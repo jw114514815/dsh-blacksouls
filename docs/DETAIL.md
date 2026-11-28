@@ -14884,3 +14884,179 @@ M2 一次撞两条（名字表 + sheet 表）：sheet 是名字的来源之一�
 7. **查不到 `data-q` 的前缀归属**：第 98 轮改成按空格断词之后，同名前缀的问题消失了，但名字里带空格（现在没有）或名字互为前后缀的其他写法仍可能踩到。
 
 当前场景：`check_data 498 / check.mjs 887 / live 5.56.0 / fields 55 (required 26, optional 29) / bytes 8765`
+
+## 第 199 轮：4 字以下的引文一直有门，「标题兜底」才是那个洞
+
+### 一、这一轮的起点
+
+上一轮（第 194 轮）在「这条门查不到什么」里留了一句：归一化之后不到 4 字的引文被跳过了，
+story 里还有多少条短引没被核过，没数。这一轮去数。
+
+口径照旧：`tools/check_data.mjs` 的 `norm173` 会把标点全剥掉再比；「本卡台词」指这张卡的
+台词档里**未被遮蔽**的行（`docs/lines.html` 的 `LINE_DATA`，`row[1] === true` 的行正文是
+「（这一句不宜展示）」）。
+
+### 二、22 处短引，一处都没写错
+
+story 里归一化后不到 4 字的引文共 **22 处**，逐条拿本卡未遮蔽台词核，**22 处全部对得上，
+0 处对不上**：
+
+| 卡 | 短引 | 卡 | 短引 |
+| --- | --- | --- | --- |
+| 爱丽丝·利德尔 | 「先生」 | 海因 | 「前辈」 |
+| 奈亚·拉托提普 | 「请爱我」「死吧」「别碍事」 | 贾布加布 | 「咱」 |
+| 古兰·吉涅尔 | 「本人偶」 | 梅贝尔 | 「箱庭」 |
+| 次女爱丽丝 | 「老师」 | 尤妮丝 | 「平等」 |
+| 希夏 | 「老身」 | 琳达梅尔 | 「你」 |
+| 赫伊尔 | 「一起」 | 兰洁莉娜 | 「本小姐」「救济」「天使」 |
+| 山眠 | 「的说」 | 希伏契 | 「不」 |
+| 克缇 | 「克缇」「骑士」 | 紫夜 | 「人家」 |
+| 班达斯奈奇 | 「爱丽丝」 | | |
+
+数据一个字都不用改。
+
+### 三、为什么第 194 轮会以为短引没人核
+
+因为第 194 轮那条门是**全库**匹配、而且**不剥标点**。短串在 49 张卡里随便都能撞到别的东西，
+最典型的是遮蔽行的占位文字「（这一句不宜展示）」——「不」「你」「先生」都能在里面找到。
+当时为了避免噪声，把门槛设在归一化 4 字，短引就此从那条门里溜走。
+
+但**第 176 轮本来就收 1–80 字全部长度**，而且是按本卡语料核的：
+
+```js
+for (const q of raw.matchAll(/「([^」]{1,80})」/g)) {
+  const t = norm173(q[1])
+  if (!t) continue
+  checked176 += 1
+  if (clean173[n].includes(t) || titleHit173(t)) continue
+  bad176.push(n + '/' + f + ':' + q[1].slice(0, 12))
+}
+```
+
+棘轮 `checked176 >= 460`，实测 486 条。所以「短引没人管」是假缺口：短引一直在门里。
+
+我先按原方案加了一条第 199 轮短引门，跑出 499 全绿；随后三次变异**同时**打红第 176 轮和这条新门：
+
+| 变异 | 结果 |
+| --- | --- |
+| 希夏 story「老身」→「老朽」 | `✗ check_data: 497 passed, 2 failed`，176 与 199 都红 |
+| 兰洁莉娜「本小姐」→「妾身」 | 同上 |
+| 希夏「老身」→「本小姐」（别卡真台词里的短引） | 同上（176 本来就按本卡核，所以也红） |
+
+两条门完全重叠，新门必须撤掉。
+
+### 四、第 176 轮真正的松口：`titleHit173`
+
+`titleHit173` 定义在 `tools/check_data.mjs:3286`：
+
+```js
+const titleHit173 = (t) => titles173.some((x) => x && (x.includes(t) || t.includes(x)))
+```
+
+`titles173` 在 `:3283-3284` 装的是 `assets/personas/refs.json` 里 18 条 `refs[*].title` 和
+6 条 `orphans` —— **是头像参考图的出处标题，不是卡片 title**。也就是说第 176 轮的判据实际是：
+
+> 这句话要么在本卡未遮蔽台词里，要么出现在某张头像参考图的出处标题里，就算「是原句」。
+
+实测 486 条引文里靠这个兜底活命的 **0 条**，全部能在本卡台词里逐字找到。它是个只会放行、
+从不生效的松口。
+
+证明它确实会放行：拿 refs 标题「身为最强魔法使的我转生成为女孩子？」的前 10 字
+「身为最强魔法使的我转」塞进小红帽的 story 当引文。
+
+```
+# A) 当前代码（175/176 已去掉 title 兜底）
+✗ check_data: 496 passed, 3 failed
+✗ 第 175 轮：卡片正文里的长引文必须是原句  → 326 条 / 不符 1 条 | 小红帽/story:身为最强魔法使的我转
+✗ 第 176 轮：正文里的引文不分长短都必须是原句  → 486 条 / 不符 1 条 | 小红帽/story:身为最强魔法使的我转
+# B) 临时把 title 兜底加回第 176 轮（第 198 轮之前的写法）
+✗ check_data: 497 passed, 2 failed
+✗ 第 175 轮：卡片正文里的长引文必须是原句  → 326 条 / 不符 1 条 | 小红帽/story:身为最强魔法使的我转
+# 还原
+✓ check_data: 499 passed, 0 failed
+```
+
+B 那一行是重点：兜底在的时候，第 176 轮对这条**根本不是台词**的引文判了绿。所以这一轮把
+`:3358`（第 175 轮）与 `:3380`（第 176 轮）的 `|| titleHit173(t)` 都删了。`:3314`（第 173 轮
+声称台词）、`:3335`（worldterms 长引）、`:3401`（第 177 轮 toUser 称呼）保留 —— 那三处的语义
+不是「这是台词原句」，标题里出现确实算数。
+
+### 五、字段外还有 355 条引文，能锁的只有 45 条
+
+第 175/176 轮只看 9 个字段：`identity / core / habits / toUser / taboo / voice / story / battle / wants`。
+产物里这 9 个字段之外还有 **355 条「」引文**，逐字段统计（括号里是本卡台词里找不到的条数）：
+
+| 字段 | 条数 | 字段 | 条数 |
+| --- | --- | --- | --- |
+| community.notes | 75（45） | relations.mirrorNote | 5（2） |
+| relations.tie | 27（12） | storyNote | 4（3） |
+| community.summary | 27（21） | sampleNote | 4（1） |
+| community.checked | 19（19） | community.searched.result | 4（2） |
+| worldterms.gloss | 18（0） | storyBasisNote | 4（1） |
+| relations.weakest | 17（17） | extraSamples.t | 4（0） |
+| community.dispute | 17（16） | relations.beyondMirror | 3（1） |
+| battleNote | 16（14） | styleProof.shortest.t | 3（0） |
+| community.consensus | 14（14） | relations.rekoNote | 2（2） |
+| community.mechanics | 13（12） | keywords.examples.t | 2（0） |
+| relations.beyondNote | 10（8） | styleProof.longest.t | 6（0） |
+| community.searched.tried | 8（8） | voiceQuotes | 5（0） |
+| relations.divergence.theirs | 8（3） | coreBasis.supports | 5（0） |
+| relations.mirrorTie | 8（3） | | |
+| relations.divergence.mine | 8（1） | | |
+| toUserNote | 8（3） | | |
+
+两大类读法不同：
+
+- `community.*` 引的是 rekowiki 词条的原文，`relations.*` 引的是对方的台词或我们的评述 ——
+  硬套「必须在本卡台词里」会全红（那一列括号里的数字就是证据），不能这么核。
+- `styleProof / extraSamples / keywords / coreBasis / voiceQuotes / worldterms` 这 6 项是**生成器
+  从台词里抄出来的**，括号里全是 0：抄得对。那就值得用一条门锁住 —— 生成器将来改坏（截断、
+  换引号、混进标题），此前没有任何门会响。
+
+### 六、改动与闸门
+
+这一轮**没有改任何数据**（`tools/personas_src.json` 一个字没动），改的是门：
+
+| 项 | 做法 |
+| --- | --- |
+| 撤门 | 删掉我最初加的第 199 轮短引门 —— 与第 176 轮完全重叠 |
+| 收紧 | 第 175 轮 `:3358`、第 176 轮 `:3380` 去掉 `|| titleHit173(t)`，并在 176 上方留注释说明实测 0 条依赖 |
+| 新增 | `第 199 轮：生成字段里的引文必须是本卡台词原句`：递归遍历 `GEN199 = ['styleProof','extraSamples','keywords','coreBasis','voiceQuotes','worldterms']`，每条「」引文归一化后必须出现在本卡未遮蔽台词里，棘轮 `q199 >= 40`（实测 45 条：worldterms 18 / styleProof.longest 6 / voiceQuotes 5 / coreBasis.supports 5 / extraSamples 4 / keywords 3 / styleProof.shortest 3 / styleProof.asks 1） |
+
+### 七、变异
+
+```
+M1 蛇神 voiceQuotes 尾字改 X
+✗ check_data: 496 passed, 3 failed
+✗ 口气原话：逐字出现在她的台词档里  → 蛇神:「我……虽然并非
+✗ 第 171 轮：台词样例都是未遮蔽的逐字原句  → 蛇神:「我……虽然并非，女子之
+✗ 第 199 轮：生成字段里的引文必须是本卡台词原句  → 生成字段引文 45 条 / 对不上 1 条 | 蛇神/voiceQuotes[0]:我……虽然并非，女子之身
+
+M3 爱丽丝·利德尔 worldterms.gloss「爱丽丝」→「爱丽X」
+✗ check_data: 495 passed, 4 failed
+✗ 第 173 轮：声称台词的引文与术语释文都能核对  → 18 条 / 带引号释文 18 条 | 爱丽丝·利德尔/爱丽丝:爱丽X
+✗ 第 199 轮：生成字段里的引文必须是本卡台词原句  → 生成字段引文 45 条 / 对不上 2 条 | 爱丽丝·利德尔/worldterms[1].gloss:爱丽X ; 蛇神/voiceQuotes[0]:我……虽然并非，女子之身
+
+[还原]
+✓ check_data: 499 passed, 0 failed
+```
+
+M1 顺带撞响第 171 轮（voiceQuotes 的既有门）、M3 顺带撞响第 173 轮（术语释文的既有门）：
+这两处原本就有门，新门补的是 `styleProof / extraSamples / keywords / coreBasis` 这四项 ——
+`styleProof` 三栏、`extraSamples`、`keywords.examples`、`coreBasis.supports` 在此之前一条门都没有。
+
+### 八、这条门查不到什么
+
+1. **查不到短引放得合不合适**：22 处短引都能在本卡台词里找到，但「先生」「你」「不」这种词
+   出现十几次，引文挑的是哪一次、用在这个语境里对不对，门不管。
+2. **查不到 `community.*` 与 `relations.*` 里的 355 条引文**：那些引的是词条原文与对方台词，
+   归属不同源，得另设口径（按语料核 / 按对方台词核），这一轮没做。
+3. **查不到 refs 标题的用法**：兜底删掉后，如果哪张卡确实要引一句头像参考图的出处书名，
+   会被判红。现在没有这种写法，将来要写就得另开白名单。
+4. **查不到「这句挑得好不好」**：生成字段的门只证明「生成器抄对了原文」，不证明「抄的是最
+   能代表这张卡的那一句」——那是审稿的活。
+5. **`keywords.examples` 只覆盖 3 条**：词表类字段样本本来少，棘轮 40 主要靠 `worldterms` 撑。
+6. **查不到 `styleProof` 里非 `t` 的自由文字**：`toneWhy` 这类解释性文字里要是写了「」，
+   仍只受第 175/176 轮约束（那两轮只看 9 个手写字段，不管 `styleProof`）。
+
+当前场景：`check_data 499 / check.mjs 888 / live 5.57.0 / fields 55 (required 26, optional 29) / bytes 8765`
