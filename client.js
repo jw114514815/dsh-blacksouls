@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     /** 与 package.json 的 name 一致；同时也是主题覆盖层的 source 身份。 */
     const PKG = 'dsh-blacksouls'
     /** 版本号：三处（package.json / index.js / client.js）由 tools/bump.mjs 一起改。 */
-    const VERSION = '5.57.0'
+    const VERSION = '5.58.0'
     /** 对外接口版本：破坏性变更才 +1，只增不减。 */
     const API_VERSION = 1
     /** locale 命名空间。 */

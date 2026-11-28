@@ -4419,6 +4419,95 @@ try {
 }
 
 
+
+// ── 第 200 轮：sources 与「查过」同源 ──
+// 第 197 轮把 checkedTitles 从 checked 里拆了出来，但只管「标题与链接对得上」。
+// 这一轮管另一半：引用的每个链接，其站点必须在「查过」里留过痕迹
+// （checked 里的站点名，或 checkedTitles 里的带标记标题）——否则我们引了一个
+// 从未声明查过的地方。另外：rekowiki / 2DFan / bilibili 这三站有条目标题机制，
+// 引了就必须记标题（实测 31 / 5 / 5 张全对得上）；moegirl / erogewiki / 贴吧 / 百科 / steam
+// 只记站点与链接（有的页面根本没有条目名，只有帖子 id），登记在白名单里。
+try {
+  const DOM2SITE200 = {
+    'rekowiki.org': 'rekowiki', 'zh.moegirl.org.cn': 'moegirl', 'moegirl.icu': 'moegirl', 'moegirl.uk': 'moegirl',
+    'www.2dfan.com': '2dfan', 'www.bilibili.com': 'bilibili', 'm.bilibili.com': 'bilibili',
+    'tieba.baidu.com': '百度贴吧', 'baike.baidu.com': '百度百科',
+    'erogewiki.org': 'erogewiki', 'steamcommunity.com': 'steam'
+  }
+  const ALIAS200 = {
+    rekowiki: ['rekowiki'], moegirl: ['moegirl'], '2dfan': ['2dfan', '2DFan'], bilibili: ['bilibili'],
+    '百度贴吧': ['百度贴吧', '贴吧'], '百度百科': ['百度百科', '百科'],
+    erogewiki: ['erogewiki'], steam: ['steam']
+  }
+  // 这五站只记站点，不记条目标题（页面上没有可引的条目名）
+  const NOTITLE200 = ['moegirl', 'erogewiki', '百度贴吧', '百度百科', 'steam']
+  const cards200 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const bad200a = []
+  const bad200b = []
+  const bad200c = []
+  let nCards200 = 0
+  let reko200 = 0
+  let df200 = 0
+  let bili200 = 0
+  const doms200 = new Set()
+  for (const n of Object.keys(cards200)) {
+    const com = (cards200[n] || {}).community || {}
+    const srcs = [].concat(com.sources || []).map(String)
+    if (!srcs.length) continue
+    nCards200 += 1
+    const chk = [].concat(com.checked || []).map(String)
+    const tit = [].concat(com.checkedTitles || []).map(String)
+    const have = new Set()
+    for (const x of chk) {
+      for (const site of Object.keys(ALIAS200)) {
+        if (ALIAS200[site].some((a) => x.indexOf(a) >= 0)) have.add(site)
+      }
+    }
+    const tagged = tit.join('\u0001')
+    if (/（rekowiki）/.test(tagged)) have.add('rekowiki')
+    if (/（2DFan）/.test(tagged)) have.add('2dfan')
+    if (/（(cv\d+|BV[0-9A-Za-z]+|opus\d+)）/.test(tagged)) have.add('bilibili')
+    const want = new Set()
+    for (const u of srcs) {
+      let host = ''
+      try { host = new URL(u).hostname.toLowerCase() } catch (e) { host = '' }
+      doms200.add(host)
+      const site = DOM2SITE200[host]
+      if (!site) { bad200c.push(n + ':' + host + ' 不在来源白名单里'); continue }
+      want.add(site)
+    }
+    for (const site of want) {
+      if (!have.has(site)) bad200a.push(n + ':' + site + ' 引了但没写查过')
+    }
+    if (want.has('rekowiki')) {
+      reko200 += 1
+      if (!/（rekowiki）/.test(tagged)) bad200b.push(n + ':rekowiki 没记条目标题')
+    }
+    if (want.has('2dfan')) {
+      df200 += 1
+      if (!/（2DFan）/.test(tagged)) bad200b.push(n + ':2DFan 没记条目标题')
+    }
+    if (want.has('bilibili')) {
+      bili200 += 1
+      if (!/（(cv\d+|BV[0-9A-Za-z]+|opus\d+)）/.test(tagged)) bad200b.push(n + ':bilibili 没记条目标题')
+    }
+  }
+  for (const site of NOTITLE200) {
+    if (!Object.keys(ALIAS200).includes(site)) bad200c.push(site + ' 不在站点白名单里')
+  }
+  check('第 200 轮：sources 里引的站，都能在「查过」里找到痕迹',
+    bad200a.length === 0 && nCards200 === 44,
+    `有 sources 的卡 ${nCards200} 张 / 缺痕迹 ${bad200a.length} 处 | ${bad200a.slice(0, 3).join(' ; ')}`)
+  check('第 200 轮：有 rekowiki / 2DFan / bilibili 链接的卡，都记了该站条目标题',
+    bad200b.length === 0 && reko200 === 31 && df200 === 5 && bili200 === 5,
+    `rekowiki ${reko200} / 2DFan ${df200} / bilibili ${bili200} | ${bad200b.slice(0, 3).join(' ; ')}`)
+  check('第 200 轮：来源域名只有这 11 个',
+    bad200c.length === 0 && doms200.size === 11,
+    `域名 ${doms200.size} 个 | ${bad200c.slice(0, 3).join(' ; ')}`)
+} catch (error) {
+  check('第 200 轮闸', false, String(error && error.message))
+}
+
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)
 for (const row of rows) {
   if (!row.ok) console.log(`✗ ${row.name}  ${row.detail ? '→ ' + row.detail : ''}`)

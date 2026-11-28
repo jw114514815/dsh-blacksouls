@@ -15060,3 +15060,157 @@ M1 顺带撞响第 171 轮（voiceQuotes 的既有门）、M3 顺带撞响第 17
    仍只受第 175/176 轮约束（那两轮只看 9 个手写字段，不管 `styleProof`）。
 
 当前场景：`check_data 499 / check.mjs 888 / live 5.57.0 / fields 55 (required 26, optional 29) / bytes 8765`
+
+## 第 200 轮：引了谁的话，就得写清在哪个站查到的
+
+### 一、三栏各管什么
+
+| 字段 | 装什么 | 谁写 |
+| --- | --- | --- |
+| `community.sources` | 引用出处：具体链接 | 手写 |
+| `community.checked` | 「查过哪些站」：站点名（`rekowiki` / `moegirl` / `百度贴吧`…） | 手写 |
+| `community.checkedTitles` | 查到的条目标题，带来源标记（`…（rekowiki）` / `…（2DFan）` / `…（cv51745283）`） | 手写 + 生成器补三条固定标题 |
+
+第 197 轮管的是第三栏「标题与链接对得上」；这一轮管前两栏与第三栏的关系：
+**引用的每个站，都得在「查过」里留下痕迹。** 引用来自一个我们没声明查过的地方，是比写错
+标题更严重的事——标题错了还能核，来源没声明就无从核起。
+
+### 二、体检：69 条链接、33 个去重、11 个域名
+
+44 / 49 张卡有 `sources`，共 69 条链接、去重 33 个、11 个域名：
+
+| 域名 | 卡数 | 域名 | 卡数 |
+| --- | --- | --- | --- |
+| rekowiki.org | 31 | moegirl.uk | 2 |
+| zh.moegirl.org.cn | 16 | baike.baidu.com | 1 |
+| www.2dfan.com | 5 | steamcommunity.com | 1 |
+| www.bilibili.com | 4 | m.bilibili.com | 1 |
+| erogewiki.org | 3 | tieba.baidu.com | 2 |
+| moegirl.icu | 2 | | |
+
+重复引用集中在三处：rekowiki 的 `BLACKSOULSⅡ-愛しき貴方へ贈る不思議の国-` 页面 30 张卡共用、
+`https://www.2dfan.com/topics/12841` 5 张、`https://zh.moegirl.org.cn/BLACK_SOULS_II` 3 张。
+
+### 三、问题一：42 张卡引了某个站，「查过」里却没记那个站
+
+按「域名 → 站点名」映射回查，44 张有来源的卡里 **42 张缺痕**，共缺 47 个站点名：
+
+| 缺的站点 | 张数 | 缺的站点 | 张数 |
+| --- | --- | --- | --- |
+| moegirl | 20 | 百度贴吧 | 2 |
+| rekowiki | 10 | steam | 1 |
+| 2dfan | 5 | 百度百科 | 1 |
+| bilibili | 5 | | |
+| erogewiki | 3 | | |
+
+典型例子：
+
+- `希夏` 的 `sources` 有 `https://zh.moegirl.org.cn/希夏`，`checked` 只有 `["rekowiki"]` ——
+  明明引了 moegirl，却没写查过 moegirl。
+- `爱丽丝·利德尔` 引了百度贴吧与百度百科两条，`checked` 里两个站名都没有。
+- `小红帽` 引了 steam 评测页，`checked` 只有三条固定标题。
+
+第 197 轮把 `checkedTitles` 拆出来之后，站点名与标题分了家：标题进了 `checkedTitles`，
+「查过哪些站」这件事反而没人补。这一轮把 47 个站点名补进 `checked`（只加不改，不动标题、不动来源）。
+
+### 四、问题二：五个站只有链接，没有条目标题 —— 登记为白名单
+
+| 站点 | 卡数 | 为什么没有条目标题 |
+| --- | --- | --- |
+| moegirl（zh / icu / uk） | 20 | 页面标题就是 URL 里的条目名，写进 `checkedTitles` 与 URL 等价 |
+| erogewiki.org | 3 | 同上（`哈塔` / `维多利亚` / `贾巴沃克`） |
+| 百度贴吧 | 2 | 只有帖子 id（`/p/6677060854`），帖子标题不是条目名 |
+| 百度百科 | 1 | 条目名在 URL 里（`爱丽丝·利德爾/66767431`），且是繁体路径 |
+| steamcommunity | 1 | 是评测页（`profiles/…/recommended/3855540`），没有条目 |
+
+这三类站点的共同点：**没有「条目标题」这个概念**，或者标题与 URL 完全等价。所以白名单
+`NOTITLE200` 显式登记它们，允许只记站点与链接；白名单外的站点必须记条目标题。
+
+### 五、问题三：三站 100% 有条目标题 —— 锁住
+
+| 站点 | 有链接的卡 | 有标记标题的卡 |
+| --- | --- | --- |
+| rekowiki.org | 31 | 31 |
+| www.2dfan.com | 5 | 5 |
+| bilibili（www / m） | 5 | 5 |
+
+这三个站有独立的条目页（标题 ≠ URL 里的短 id，或标题必须逐字对上 slug），第 197 轮已经核过
+「标题 ↔ slug 逐字相等」，这一轮补的是「有该站链接的卡**必须**有该站标题」这条方向。
+
+### 六、改动与闸门
+
+| 项 | 做法 |
+| --- | --- |
+| 数据 | 42 张卡的 `community.checked` 补 47 个站点名（moegirl 20 / rekowiki 10 / 2dfan 5 / bilibili 5 / erogewiki 3 / 百度贴吧 2 / steam 1 / 百度百科 1）；`checkedTitles`、`sources` 一个字没动 |
+| 顺带 | `tools/personas_src.json` 里第 198 轮插入时少缩进两格的 `beyondNote` 一行（诺登→克缇）改回 8 格 |
+| 门 ① | `第 200 轮：sources 里引的站，都能在「查过」里找到痕迹` —— 44 张卡逐张核，判据 `bad200a.length === 0 && nCards200 === 44` |
+| 门 ② | `第 200 轮：有 rekowiki / 2DFan / bilibili 链接的卡，都记了该站条目标题` —— 判据 `reko200 === 31 && df200 === 5 && bili200 === 5` |
+| 门 ③ | `第 200 轮：来源域名只有这 11 个` —— 域名白名单 `DOM2SITE200` 11 项，白名单外一律红；同时校验 `NOTITLE200` 五项都在站点白名单里 |
+
+断言 499 → 502（+3），`check.mjs` 888 → 891。
+
+### 七、变异
+
+```
+M1 希夏.checked 去掉 moegirl：['rekowiki','moegirl','BLACK SOULS','BLACK SOULS II','希夏(BLACK SOULS)'] → ['rekowiki','BLACK SOULS','BLACK SOULS II','希夏(BLACK SOULS)']
+✗ check_data: 501 passed, 1 failed
+✗ 第 200 轮：sources 里引的站，都能在「查过」里找到痕迹  → 有 sources 的卡 44 张 / 缺痕迹 1 处 | 希夏:moegirl 引了但没写查过
+
+M2 卡纳奇.checkedTitles 去掉 rekowiki 标题
+✗ check_data: 498 passed, 4 failed
+✗ 第 195 轮：繁体字总数锁定（底稿 1582 / 索引 1526）——原文一个字都没转  → 底稿 1582 / 索引 1522
+✗ 第 197 轮：checkedTitles 里只有标题，没有站点名与说明句  → 标题 188 条 / 带来源标记 41 条
+✗ 第 197 轮：rekowiki 标记的标题与链接 slug 逐字相等  → 卡纳奇:链接 slug「BLACKSOULSⅡ-愛しき貴方へ贈る不思議の国-」没有对应标题
+✗ 第 200 轮：有 rekowiki / 2DFan / bilibili 链接的卡，都记了该站条目标题  → rekowiki 31 / 2DFan 5 / bilibili 5 | 卡纳奇:rekowiki 没记条目标题
+
+M3 诺登.sources 加 https://example.com/page
+✗ check_data: 500 passed, 2 failed
+✗ 第 197 轮：来源链接集合锁定（69 条 / 去重 33 / 11 个域名）  → 链接 70 条 / 去重 34 / 域名 12 |
+✗ 第 200 轮：来源域名只有这 11 个  → 域名 12 个 | 诺登:example.com 不在来源白名单里
+
+[还原]
+✓ check_data: 502 passed, 0 failed
+```
+
+M2 一次撞四条：标题消失会同时打红繁体计数（少 4 个繁体字）、第 197 轮的两条与这条新门 ——
+因为「标题」同时是繁体字的来源之一。
+
+### 八、全量可达性抽查（33 个去重链接）
+
+网络不进闸门（不同机器不同结果），只把这次的实测写在这里。客户端是 Python `urllib`、
+Chrome UA、20s 超时、不校验证书：
+
+| 站点 | 结果 |
+| --- | --- |
+| rekowiki.org（2 条） | 200 |
+| www.bilibili.com（4 条）+ m.bilibili.com（1 条） | 200 |
+| www.2dfan.com（1 条） | 200 |
+| steamcommunity.com（1 条） | 200 |
+| zh.moegirl.org.cn（14 条） | 13 × 403 + 1 × TLS 握手超时 |
+| moegirl.icu（2 条）/ moegirl.uk（2 条） | 4 × 403 |
+| erogewiki.org（3 条） | 3 × 403 |
+| tieba.baidu.com（2 条） | 2 × 403 |
+| baike.baidu.com（1 条） | 1 × 403 |
+
+合计 **200: 9 / 403: 23 / 超时 1**。403 是站点对非浏览器客户端的拒绝（百度系与 erogewiki 反爬、
+moegirl 三站 Cloudflare），**不是 404**：404 会明说页面不存在，而这里服务端有回应。
+
+再拿 PowerShell 的 `Invoke-WebRequest` 重试四个代表（moegirl 希夏、贴吧、erogewiki、moegirl.uk），
+四个全部在 TLS 握手阶段就失败 —— 那是本机到这些站的链路问题，与链接本身无关。所以这一列的
+结论只有一句：**没有一条链接报 404**，但 23 条也无法在此机确认页面内容仍在。
+
+### 九、这条门查不到什么
+
+1. **查不到 403 的页面还在不在**：反爬站只能证明「服务器活着」，证明不了「这一页还在」。要确认
+   得有别的通路（浏览器、镜像、或者把内容摘下来存进仓库）。
+2. **查不到来源质量**：贴吧帖子、百度百科、2dfan 话题、rekowiki 词条在门里地位相同，都是
+   「一个 https 链接」。谁更权威、能不能作为设定依据，门不管。
+3. **查不到「当年真的点开过」**：`checked` 是我们自己写的自述，门只核它与 `sources` 对得上；
+   没点开却写「查过」，门看不出来。
+4. **查不到标题与页面当前内容是否一致**：页面改版、条目改名，门不会响（第 197 轮核的是标题与
+   URL slug 相等，不是标题与页面正文相符）。
+5. **查不到 `sources` 是否够全**：一张卡只引一个站也能过，漏引了更好的出处门不管。
+6. **查不到站点级来源的条目定位**：贴吧 `/p/6506288135` 是哪个帖子、steam 那条评测讲了什么，
+   门只知道它在白名单里。
+
+当前场景：`check_data 502 / check.mjs 891 / live 5.58.0 / fields 55 (required 26, optional 29) / bytes 8765`

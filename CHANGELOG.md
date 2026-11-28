@@ -3,6 +3,21 @@
 逐轮开发细节（每一轮改了什么、为什么、闸门怎么判、踩了哪些坑）记在
 `docs/DETAIL.md`（也在仓库里）。这里只列对外可见的变化。
 
+## 5.58.0
+
+- 查：44 张有 `community.sources` 的卡里，**42 张引了某个站、`community.checked`（「查过哪些站」）
+  里却没记那个站**，共缺 47 个站点名（moegirl 20 / rekowiki 10 / 2dfan 5 / bilibili 5 /
+  erogewiki 3 / 百度贴吧 2 / steam 1 / 百度百科 1）。引用来自一个没声明查过的地方，比标题写错更
+  难核，于是 42 张卡补齐这 47 个站点名（只加不改，`checkedTitles` 与 `sources` 未动）。
+- 门：新增三条 —— ①引了某站就得在「查过」里留痕（44 张逐张核）；②有 rekowiki / 2DFan /
+  bilibili 链接的卡必须记该站条目标题（三站现状 100%，31 / 5 / 5）；③来源域名只有这 11 个，
+  白名单外一律红。断言 499 → 502。
+- 记：33 条去重链接做了一次全量存活抽查（客户端 Python urllib + Chrome UA，20s 超时）——
+  200 共 9 条（rekowiki / bilibili / 2dfan / steam），403 共 23 条（百度系、erogewiki、
+  moegirl 三站的 Cloudflare 反爬），TLS 握手超时 1 条，**没有一条 404**。网络结果不进闸门，
+  只写进 `docs/DETAIL.md`。
+- 修：`tools/personas_src.json` 里第 198 轮插入时少缩进两格的一行 `beyondNote`（诺登→克缇）改回 8 格。
+
 ## 5.57.0
 
 - 查：第 194 轮留的那句「4 字以下的短引没核过」是假缺口 —— 第 176 轮（`checked176 >= 460`，
