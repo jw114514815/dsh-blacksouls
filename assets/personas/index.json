@@ -124,9 +124,9 @@
         },
         "onewayWhy": {
           "mine": 0,
-          "theirs": 1,
+          "theirs": 4,
           "mirrorEntry": true,
-          "text": "她提对方 0 次、对方提她 1 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 0 次、对方提她 4 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
@@ -212,9 +212,9 @@
         },
         "onewayWhy": {
           "mine": 0,
-          "theirs": 0,
-          "mirrorEntry": false,
-          "text": "她提对方 0 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "theirs": 52,
+          "mirrorEntry": true,
+          "text": "她提对方 0 次、对方提她 52 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
@@ -295,9 +295,9 @@
         },
         "onewayWhy": {
           "mine": 0,
-          "theirs": 0,
+          "theirs": 7,
           "mirrorEntry": true,
-          "text": "她提对方 0 次、对方提她 0 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 0 次、对方提她 7 次；对方卡里有这条，但方向相反"
         },
         "weakest": "只有对方在台词里提到她，她自己没回应",
         "tieAlign": {
@@ -756,10 +756,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 4,
           "theirs": 0,
           "mirrorEntry": true,
-          "text": "她提对方 1 次、对方提她 0 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 4 次、对方提她 0 次；对方卡里有这条，但方向相反"
         },
         "weakest": "最强的证据只到「同段共现」",
         "tieAlign": {
@@ -1218,10 +1218,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 0,
+          "mine": 3,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 0 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 3 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -1634,10 +1634,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 0,
+          "mine": 2,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 0 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 2 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -3207,10 +3207,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 5,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 5 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -4791,10 +4791,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 33,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 33 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -4869,7 +4869,7 @@
         "weakest": "只存在于设定层：两边台词里既没互指、也没同场对白，只能按剧情结构推",
         "tieAlign": {
           "kind": "ok",
-          "word": "同行",
+          "word": "",
           "text": ""
         }
       },
@@ -4975,10 +4975,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 3,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 3 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -5079,14 +5079,14 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 2,
           "theirs": 1,
           "mirrorEntry": true,
-          "text": "她提对方 1 次、对方提她 1 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 2 次、对方提她 1 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
-          "word": "当面",
+          "word": "",
           "text": ""
         }
       },
@@ -5578,10 +5578,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 0,
+          "mine": 12,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 0 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 12 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -6895,10 +6895,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 7,
           "theirs": 0,
           "mirrorEntry": true,
-          "text": "她提对方 1 次、对方提她 0 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 7 次、对方提她 0 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
@@ -6998,10 +6998,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 2,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 2 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -8126,9 +8126,9 @@
         },
         "onewayWhy": {
           "mine": 0,
-          "theirs": 1,
+          "theirs": 7,
           "mirrorEntry": true,
-          "text": "她提对方 0 次、对方提她 1 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 0 次、对方提她 7 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
@@ -8548,10 +8548,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 2,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 2 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -8643,10 +8643,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 19,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 19 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "weakest": "最强的证据只到「同段共现」",
         "tieAlign": {
@@ -8990,9 +8990,9 @@
         },
         "onewayWhy": {
           "mine": 0,
-          "theirs": 1,
+          "theirs": 2,
           "mirrorEntry": true,
-          "text": "她提对方 0 次、对方提她 1 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 0 次、对方提她 2 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
@@ -9770,10 +9770,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 2,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 2 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -10294,10 +10294,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 0,
+          "mine": 4,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 0 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 4 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -13301,14 +13301,14 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 49,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 49 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
-          "word": "当面",
+          "word": "",
           "text": ""
         }
       },
@@ -13901,10 +13901,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 0,
+          "mine": 7,
           "theirs": 0,
           "mirrorEntry": true,
-          "text": "她提对方 0 次、对方提她 0 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 7 次、对方提她 0 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
@@ -14105,10 +14105,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 12,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 12 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -17047,10 +17047,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 2,
           "theirs": 0,
           "mirrorEntry": true,
-          "text": "她提对方 1 次、对方提她 0 次；对方卡里有这条，但方向相反"
+          "text": "她提对方 2 次、对方提她 0 次；对方卡里有这条，但方向相反"
         },
         "tieAlign": {
           "kind": "ok",
@@ -18005,7 +18005,7 @@
         },
         "tieAlign": {
           "kind": "ok",
-          "word": "同行",
+          "word": "",
           "text": ""
         }
       },
@@ -18505,7 +18505,7 @@
         "weakest": "只存在于设定层：两边台词里既没互指、也没同场对白，只能按剧情结构推",
         "tieAlign": {
           "kind": "ok",
-          "word": "同行",
+          "word": "",
           "text": ""
         }
       },
@@ -19369,7 +19369,7 @@
       },
       {
         "name": "诺登",
-        "tie": "照看她的侍从：她当面喊「诺登小姐」",
+        "tie": "照看她的侍从：互相当面称呼过——她喊「诺登小姐」，对方喊她「克缇大小姐」",
         "quote": "正如诺登小姐你说的那样…… 克，克缇…在故乡的时候， 也是一直被封闭在狭小的空间里…！ 对外面广阔的世界一无所知……",
         "quoteLine": 65,
         "agreeKind": "",
@@ -19477,7 +19477,7 @@
         },
         "tieAlign": {
           "kind": "ok",
-          "word": "当面",
+          "word": "互相",
           "text": ""
         }
       },
@@ -20060,10 +20060,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 0,
+          "mine": 5,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 0 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 5 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -20260,13 +20260,13 @@
       },
       {
         "name": "克缇",
-        "tie": "照看她的侍从与寄居的章鱼娘：她在台词里当面劝她住手",
+        "tie": "照看她的侍从与寄居的章鱼娘：互相当面称呼过——她劝她住手，对方喊她「诺登小姐」",
         "quote": "……请您住手吧，克缇大小姐。 我就只是个侍从而已",
         "quoteLine": 102,
-        "agreeKind": "互认·内容",
-        "beyondMine": "",
-        "beyondMirror": "",
-        "beyondNote": "",
+        "agreeKind": "互认·措辞",
+        "beyondMine": "照看她的侍从与寄居的章鱼娘：互相当面称呼过——她劝她住手，对方喊她「诺登小姐」",
+        "beyondMirror": "照看她的侍从：互相当面称呼过——她喊「诺登小姐」，对方喊她「克缇大小姐」",
+        "beyondNote": "她这一侧记的是称呼与寄居关系（谁叫谁什么），对方那一侧记的是「请您住手吧」那次劝止——一个写怎么叫，一个写拦了什么。",
         "quoteBefore": "",
         "quoteAfter": "哈…… 总有一天…克缇大小姐也会有机会体验到自由的。 等到这里的一切都结束之后……嗯…… 我会带着孩子们前往世界的尽头",
         "quoteShape": {
@@ -20318,15 +20318,15 @@
           "weak": false
         },
         "divergence": {
-          "ratio": 0.2,
+          "ratio": 0.45,
           "kind": "wording",
-          "mine": "照看她的侍从与寄居的章鱼娘：她在台词里当面劝她住手",
-          "theirs": "照看她的侍从：她当面喊「诺登小姐」"
+          "mine": "照看她的侍从与寄居的章鱼娘：互相当面称呼过——她劝她住手，对方喊她「诺登小姐」",
+          "theirs": "照看她的侍从：互相当面称呼过——她喊「诺登小姐」，对方喊她「克缇大小姐」"
         },
-        "mirrorTie": "照看她的侍从：她当面喊「诺登小姐」",
+        "mirrorTie": "照看她的侍从：互相当面称呼过——她喊「诺登小姐」，对方喊她「克缇大小姐」",
         "mirrorNote": "",
         "rekoNote": "",
-        "tieOverlap": 0.46,
+        "tieOverlap": 0.69,
         "tieView": "一致",
         "support": "spoken",
         "direction": "both",
@@ -20373,7 +20373,7 @@
         },
         "tieAlign": {
           "kind": "ok",
-          "word": "当面",
+          "word": "互相",
           "text": ""
         }
       },
@@ -20478,10 +20478,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 2,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 2 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",
@@ -24048,7 +24048,7 @@
     "relations": [
       {
         "name": "弗洛伦斯",
-        "tie": "两种「救人」的方式，彼此不认同",
+        "tie": "两种「救人」的方式（单方面：他只提过她一次，她的台词里没有他）",
         "quote": "啊啊，弗洛伦斯……",
         "quoteLine": 51,
         "agreeKind": "",
@@ -24132,7 +24132,7 @@
         },
         "tieAlign": {
           "kind": "ok",
-          "word": "彼此",
+          "word": "",
           "text": ""
         }
       },
@@ -25438,10 +25438,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 3,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 3 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "weakest": "最强的证据只到「同段共现」",
         "tieAlign": {
@@ -26089,10 +26089,10 @@
           "zero": false
         },
         "onewayWhy": {
-          "mine": 1,
+          "mine": 2,
           "theirs": 0,
           "mirrorEntry": false,
-          "text": "她提对方 1 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
+          "text": "她提对方 2 次、对方提她 0 次；对方那张卡里没有这段关系的条目"
         },
         "tieAlign": {
           "kind": "ok",

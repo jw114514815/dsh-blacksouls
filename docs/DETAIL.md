@@ -14431,3 +14431,138 @@ QUOTE_PUNC = u" \u3000,，.。;；:：!！?？、·・~～…‥「」『』()�
 - **改字之外的多余字段**：`quoted` 是生成物，不查它在页面上有没有被用错位置。
 
 当前场景：`check_data 486 / check.mjs 875 / live 5.53.0 / fields 55 (required 26, optional 29) / bytes 8765`。
+
+## 第 196 轮：122 条关系边上，27 处「提了几次」写的是段落数
+
+第 195 轮把「原文／归纳」判清之后，按 HANDOFF 第 9 节的排期往下走，这一轮核 `relations`。先说清核的对象：**底稿里几乎不写这些字段**。`tools/personas_src.json` 的 90 条关系里，`direction` 只出现 1 次、`agreeKind` 1 次、`quote` 2 次、`quoteLine` 1 次、`tieView` 0 次；手写的是 `tie`（90 条全有）、`mirrorNote` 8、`beyondNote` 6、`basis` 3、`callName` 3、`rekoNote` 2。方向、赞成类型、引文行号这些都是 `tools/build_personas.py` 算出来的，所以核的对象是产物 `assets/personas/index.json`：49 张卡、**122 条边**（90 条底稿里带斜杠组名的关系展开成多条边）。
+
+产物核之前的样子：`direction` none 87 / oneway-out 22 / both 8 / oneway-in 5；`support` setup 87 / spoken 35；`basis` mention 32、inferred 21、comention 19、tale 15、topic 12、naming 8、community 6、title 5、label 4；`tieView` 一致 13 / 几乎不重叠 7 / 两套说法 4 / 空 98；`agreeKind` 互认·措辞 6 / 互认·内容 7 / 空 109；带非空 `quote` 的边 45；带 `onewayWhy` 的边 27；`tieAlign` 122 条全是 ok。
+
+### 一、缺陷一：27 条「提了几次」是拿段落数当次数
+
+`onewayWhy` 是卡片上那段「她提对方 N 次、对方提她 M 次；对方卡里有／没有这条」。它的 `mine`／`theirs` 原来取的是 `rel["coBoth"]` 的 `mine`／`theirs`，而那两个值是 `co_both78` 里 `co_scene77` 数的**段落数**——`tools/build_personas.py:674 co_scene77` 的 docstring 写得很清楚：「她自己的台词档里，有几段同时出现对方的名字」。段落数被直接写进「次」这个字后面，单位就错了。**27 条一条不差，全部与 `said`／`heard` 不符。**
+
+| 边 | 旧 onewayWhy | 新（= said／heard） |
+| --- | --- | --- |
+| 爱丽丝·利德尔 → 妹妹爱丽丝 / 母亲爱丽丝 / 女儿爱丽丝 / 次女爱丽丝 | 0 / 0 | 0 / 52 |
+| 玛丽·安 → 格林 | 1 / 0 | 49 / 0 |
+| 小红帽 → 格林 | 1 / 0 | 33 / 0 |
+| 山眠（二） → 爱丽丝·利德尔 | 1 / 0 | 19 / 0 |
+| 梅贝尔 → 古兰·吉涅尔 | 1 / 0 | 12 / 0 |
+| 柴郡猫 → 爱丽丝·利德尔 | 0 / 0 | 12 / 0 |
+| 哈塔 → 山眠 | 1 / 0 | 7 / 0 |
+| 山眠 → 哈塔 | 0 / 1 | 0 / 7 |
+| 诺登 → 爱丽丝·利德尔 | 0 / 0 | 5 / 0 |
+| 小红帽 → 伊丽莎白 | 1 / 1 | 2 / 1 |
+
+旧值全部落在 0 与 1 之间，因为大多数卡只有一段提到对方；同一张卡的另一处（用户页的「单向：她提对方 N 次」）写的却是 `said`。于是**同一张卡上两句话互相矛盾**：一边说「我提了她 33 次」，一边说「她提对方 1 次」。
+
+### 二、缺陷二：斜杠组名的 `mirrorEntry` 全判成 false
+
+`onewayWhy` 的后半句是「对方卡里有这条，但方向相反」或「对方那张卡里没有这段关系的条目」。原来查反向条目用的是 `pairs[(other, name)]`——`other` 是**原始全名**，也就是 `妹妹爱丽丝 / 母亲爱丽丝 / 女儿爱丽丝 / 次女爱丽丝` 这一整串。整串当然不在 `pairs` 里，于是永远判「没有」。
+
+实测只有一条边踩到：`爱丽丝·利德尔 → 妹妹爱丽丝 / 母亲爱丽丝 / 女儿爱丽丝 / 次女爱丽丝`，`mirrorEntry` 由 false 变 true（四个目标每一个都有反向条目）。这句话错得不显眼但很尴尬：它一边说「对方那张卡里没有这段关系」，一边又说「对方提她 52 次」。
+
+改法是把 `other` 按 `/` 拆开，任一分名在 `pairs` 里有反向条目就算有：
+
+```python
+back = any(bool(pairs.get((str(part).strip(), name))) for part in str(other).split("/") if str(part).strip())
+```
+
+### 三、缺陷三：`tieAlign` 只要一侧有原话就放行
+
+`tieAlign` 是「这句关系描述的证据够不够」的判定，`ok` 之外的取值会在页面上标 `overclaim`／`underclaim`。`tools/build_personas.py:1249 tie_alignment_128` 里，`TIE128_STRONG = ("台词原话", "双向同段")`，命中任一项就算 strong——**「任一侧有原话」也被算成 strong**。
+
+于是 `布莱克维尔 → 弗洛伦斯` 的 tie「两种「救人」的方式，彼此不认同」在 `said=1 / heard=0`、`coBoth.both=false` 的情况下仍是 ok。这条边是主动词互动措辞、且没有任何对冲词修饰的 11 条里唯一真放水的（另两条「当面」「同行」是我写的关键词假阳性：它们说的是说话方式与职业相同，不是「互相称呼过」，见缺陷四）。
+
+改法是加一个双向判据，非双向时只认「双向同段」：
+
+```python
+two_sided = (int(rel.get("said") or 0) >= 1 and int(rel.get("heard") or 0) >= 1) or bool((rel.get("coBoth") or {}).get("both"))
+```
+
+`TIE128_MUTUAL` 同时去掉「当面」「同行」（首行与续行两处都改），并在旁边写了理由。
+
+### 四、缺陷四：底稿里那句 tie 与证据方向反了
+
+上面那条边的问题不只在判定，文字本身也在说「彼此」——而台词档里只有他提过她一次，她一个字都没提过他。这就是 HANDOFF 里那句话的意思：闸门能查出「说法超出证据」，查不出「说法本身是编的」。三条 tie 因此改文：
+
+| 边 | 旧 | 新 |
+| --- | --- | --- |
+| 布莱克维尔 → 弗洛伦斯 | `两种「救人」的方式，彼此不认同` | `两种「救人」的方式（单方面：他只提过她一次，她的台词里没有他）` |
+| 克缇 → 诺登 | `照看她的侍从：她当面喊「诺登小姐」` | `照看她的侍从：互相当面称呼过——她喊「诺登小姐」，对方喊她「克缇大小姐」` |
+| 诺登 → 克缇 | `照看她的侍从与寄居的章鱼娘：她在台词里当面劝她住手` | `照看她的侍从与寄居的章鱼娘：互相当面称呼过——她劝她住手，对方喊她「诺登小姐」` |
+
+改完有一个连带反应：克缇与诺登那一对的两侧写法变得对称，`tieView` 判成「一致」、`agreeKind` 从「互认·内容」变成「互认·措辞」——而第 48 轮的门要求「措辞」对必须配 `beyondNote`。所以给 `诺登 → 克缇` 补了一条：
+
+> 她这一侧记的是称呼与寄居关系（谁叫谁什么），对方那一侧记的是「请您住手吧」那次劝止——一个写怎么叫，一个写拦了什么。
+
+`agreeKind` 的总数因此从「措辞 6 / 内容 7」变成「措辞 7 / 内容 6」，`beyondNote` 从 6 条变 7 条。
+
+### 五、闸门四条
+
+插在汇总 `console.log` 之前，`try/catch` 包住，跟前几轮一样：
+
+| 门 | 判据 | 棘轮 | 实测 |
+| --- | --- | --- | --- |
+| `第 196 轮：direction 与 support 都能从 said/heard 重算回来` | 按 `said>=2 && heard>=2 → both`、`said+heard===0 → none`、`heard>0 && said===0 → oneway-in` 等规则重算，与产物逐条比 | 122 | 122 |
+| `第 196 轮：quoteLine 那一行真的写着这句话（说话人自己的台词档）` | 取这条边的 `quoteLine`，去说话人**自己**的台词档取第 N 行，剥标点后要求 `quote` 是它的子串 | 40 | 45 |
+| `第 196 轮：onewayWhy 里写的次数就是 said/heard` | `onewayWhy.mine === said`、`theirs === heard`，并把文字里的「她提对方 N 次」「对方提她 M 次」逐字对一遍 | 25 | 27 |
+| `第 196 轮：没有说法超出证据的关系（tieAlign 全是 ok）` | `tieAlign.kind === 'ok'` | — | 122 |
+
+第 126 轮的门同时改判据：它原来比的是 `coBoth.mine`，也就是**把错值锁死的那一条**（见下节）。
+
+### 六、变异
+
+四个变异一次打完（`state/_r196_mut.py` 直接改 `assets/personas/index.json` 再跑 check，输出 `state/_r196_mut.txt`）：
+
+```
+=== M1 quoteLine 15->16 ===
+   ✗ 原文页：#L 与页面第 N 行逐条对得上  → 古兰·吉涅尔 L16
+   ✗ check_data: 488 passed, 2 failed
+   ✗ 第 196 轮：quoteLine 那一行真的写着这句话（说话人自己的台词档）  → 引文 45 条 / 对不上 1 条 | 古兰·吉涅尔->爱丽丝·利德尔:quoteLine 16 那一行找不到「将您作为机主进行高级注册」
+
+=== M2 小红帽->格林 direction 改 both ===
+   ✗ 关系方向：与 said/heard 自洽  → 小红帽
+   ✗ check_data: 487 passed, 3 failed
+   ✗ 第 126 轮：单向关系都有可核说明  → 小红帽->格林:非单向却有 onewayWhy | 页面 ow126 27≠26
+   ✗ 第 196 轮：direction 与 support 都能从 said/heard 重算回来  → 122 条 / 不符 1 条 | 小红帽->格林:direction both 应为 oneway-out（said/heard 33/0）
+
+=== M3 onewayWhy.mine 0->9 ===
+   ✗ check_data: 488 passed, 2 failed
+   ✗ 第 126 轮：单向关系都有可核说明  → 爱丽丝·利德尔:mine 9≠ said 0
+   ✗ 第 196 轮：onewayWhy 里写的次数就是 said/heard  → 单向说明 27 条 / 不符 2 条 | 爱丽丝·利德尔->奈亚·拉托提普:onewayWhy.mine 9 ≠ said 0 ; 爱丽丝·利德尔->奈亚·拉托提普:卡片文字里的次数与 said/heard 不一致「她提对方 9 次、对方提她 4 次；对方卡里有这」
+
+=== M4 tieAlign 改 overclaim ===
+   ✗ 第 130 轮：tie 与证据强度对齐（两档均须为 0）  → 克缇->诺登:overclaim!==ok
+   ✗ 第 131 轮：徽标数字与数据一致  → 122/70 vs 122/70 over=1 under=0
+   ✗ 第 196 轮：没有说法超出证据的关系（tieAlign 全是 ok）  → 不符 1 条 | 克缇->诺登:tieAlign overclaim
+
+=== 还原后 ===
+   ✓ check_data: 490 passed, 0 failed
+```
+
+M2 顺带证明了：`direction` 自洽这件事**早就有人在管**（`tools/check_data.mjs:1102` 的「关系方向：与 said/heard 自洽」），`tieAlign` 也是（第 130／131 轮）。新门真正补上的只有两条：**quoteLine 的内容**（`check_data.mjs:397` 那条只核「页面第 N 行与 `#L` 对得上」，不核「这一行是不是这句话」）与 **onewayWhy 的数字**。
+
+### 七、一条门能把错值锁死
+
+这条教训比门本身值钱。第 126 轮的门原来的判据是：
+
+```js
+if (Number(w.mine) !== Number((r.coBoth || {}).mine || 0)) bad126.push(...)
+```
+
+它比的是 `coBoth.mine`——也就是生成器用的那个错误来源。生成器写错、门照着错的那份比，两边一致，于是**这条门一路绿灯地把 27 条错数字锁了整整 70 轮**。改判据的时候，这条门必须一起改，否则修完数据它反而会报红。
+
+判据要指向**外部可核的事实**（台词档里出现过几次），而不是指向生成器中间产物。这是这一轮之后写门的原则。
+
+### 八、这条门查不到什么
+
+1. **`direction` 的阈值本身**：`said>=2 && heard>=2` 才算 `both`，凭什么 2 次？27 条单向里有 8 条是 `mine===0`，一条 `oneway-in` 与 `both` 之间只差一次点名。门只核「与 said/heard 一致」，不核阈值合不合理。
+2. **`tie` 的语义**：新判据把「互相当面称呼过」判成 ok，因为两侧都提到过对方；但**那句招呼到底有没有发生过**，只有读台词才知道。克缇／诺登那对是我人工核的（她喊「诺登小姐」、她回「请您住手吧，克缇大小姐」），门管不了。
+3. **`quoteLine` 选得对不对**：门只核「第 N 行确实含这句 quote」，不核这句是不是最能代表这段关系的那一句。45 条引文里有没有「技术上能对上、读起来不相关」的，这一轮没逐条读。
+4. **`mirrorEntry` 只管存在**：斜杠组名现在只要**任一分名**有反向条目就判 true。四个分名里若只有一个有反向条目，那句话仍然算对——门查不出来。
+5. **`agreeKind`／`tieView` 的派生**：门核的是配对合法性（措辞必须配 `beyondNote`、`tieView` 必须与 `tieOverlap` 同向），不核「这两侧到底算不算同一种说法」。
+6. **`onewayWhy` 的措辞**：数字对了，但「对方卡里有这条，但方向相反」这句是否适用于每一条，门只按 `mirrorEntry` 布尔值判。
+
+当前场景：`check_data 490 / check.mjs 879 / live 5.54.0 / fields 55 (required 26, optional 29) / bytes 8765`。

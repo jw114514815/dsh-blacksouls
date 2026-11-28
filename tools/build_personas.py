@@ -1147,7 +1147,13 @@ def divergence_125(mine, theirs):
 
 
 def annotate_oneway_126(cards):
-    """给单向关系补「为什么是单向」的可核说明：两边各提几次、对方卡里有没有这条。"""
+    """给单向关系补「为什么是单向」的可核说明：两边各提几次、对方卡里有没有这条。
+
+    第 196 轮：这里原来拿 `coBoth`的段落数当「次」写进可见文字，而 `coBoth`
+    还被 `limit=2` 截断，于是卡页上出现「她提对方 1 次」而 `said` 写着 49 的
+    自相矛盾（共 27 条）。次数就用 `said`/`heard`（名字出现次数），段落数留给
+    `coBoth` 自己的「同场 N 段」小标；另外 `other` 可能是斜杠并写的一组名字，
+    往回查对方卡得逐个查。"""
     pairs = {}
     for name, card in cards.items():
         for rel in (card.get("relations") or []):
@@ -1156,11 +1162,11 @@ def annotate_oneway_126(cards):
         for rel in (card.get("relations") or []):
             if not str(rel.get("direction") or "").startswith("oneway"):
                 continue
-            cb = rel.get("coBoth") or {}
-            mine = int(cb.get("mine") or 0)
-            theirs = int(cb.get("theirs") or 0)
+            mine = int(rel.get("said") or 0)
+            theirs = int(rel.get("heard") or 0)
             other = rel.get("name") or ""
-            back = bool(pairs.get((other, name)))
+            back = any(bool(pairs.get((str(part).strip(), name)))
+                       for part in str(other).split("/") if str(part).strip())
             if not back:
                 text = "她提对方 %d 次、对方提她 %d 次；对方那张卡里没有这段关系的条目" % (mine, theirs)
             else:
@@ -1242,8 +1248,9 @@ def annotate_weak127(cards):
     return n
 
 
-TIE128_MUTUAL = ("互为", "互相", "彼此", "斗嘴", "同行", "旧识", "老相识",
-                 "各自都提过", "两边台词里都留过", "都留过对方", "互相点过名", "当面")
+# 第 196 轮：去掉「当面」「同行」——它们说的是说话方式与职业相同，不是「互相称呼过」。
+TIE128_MUTUAL = ("互为", "互相", "彼此", "斗嘴", "旧识", "老相识",
+                 "各自都提过", "两边台词里都留过", "都留过对方", "互相点过名")
 TIE128_HEDGE = ("台词里没有", "没有对白", "没有互指", "没提过", "没叫过", "没有交集", "没有往来", "写在设定", "只在设定", "是设定", "设定上")
 TIE128_STRONG = ("台词原话", "双向同段")
 TIE130_DECL = ("点名过一次", "点名过", "只在她的台词", "单方面", "没有照面", "一次没喊", "一次也没回", "对方台词里没有")
@@ -1258,7 +1265,14 @@ def tie_alignment_128(rel):
     hedged = [h for h in TIE128_HEDGE if h in tie]
     declared = [d for d in TIE130_DECL if d in tie]
     hedged = hedged + declared
-    strong = [k for k in kinds if k in TIE128_STRONG]
+    # 第 196 轮：「台词原话」只能证明一侧开口，不能证明互相。
+    # 只有两边都提过（said/heard 都 >= 1）或同段双向时，台词证据才算支持互动说法。
+    two_sided = (int(rel.get("said") or 0) >= 1 and int(rel.get("heard") or 0) >= 1) \
+        or bool((rel.get("coBoth") or {}).get("both"))
+    if two_sided:
+        strong = [k for k in kinds if k in TIE128_STRONG]
+    else:
+        strong = [k for k in kinds if k == "双向同段"]
     if mutual_word and not strong and not hedged:
         return {"kind": "overclaim", "word": mutual_word[0],
                 "text": "归纳用了「%s」这类互动说法，但证据里没有台词原话或双向同段" % mutual_word[0]}

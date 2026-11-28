@@ -2796,10 +2796,12 @@ for (const row of rows) {
       }
       n126++;
       if (!w) { bad126.push(nm + '->' + (r.name || '') + ':缺 onewayWhy'); continue; }
-      const cb = r.coBoth || {};
-      if (Number(w.mine) !== Number(cb.mine || 0)) bad126.push(nm + ':mine ' + w.mine + '≠' + (cb.mine || 0));
-      if (Number(w.theirs) !== Number(cb.theirs || 0)) bad126.push(nm + ':theirs ' + w.theirs + '≠' + (cb.theirs || 0));
-      const back = pairSet.has(String(r.name || '') + '\u0000' + nm);
+      // 第 196 轮：这里原来拿 coBoth 的段落数当「次」比，于是把「卡片写 1 次、
+      // 数据写 49 次」的矛盾锁死了（共 27 条）。现在比的是 said/heard。
+      if (Number(w.mine) !== Number(r.said || 0)) bad126.push(nm + ':mine ' + w.mine + '≠ said ' + (r.said || 0));
+      if (Number(w.theirs) !== Number(r.heard || 0)) bad126.push(nm + ':theirs ' + w.theirs + '≠ heard ' + (r.heard || 0));
+      const back = String(r.name || '').split('/').map((x) => x.trim()).filter(Boolean)
+        .some((part) => pairSet.has(part + '\u0000' + nm));
       if (Boolean(w.mirrorEntry) !== back) bad126.push(nm + ':mirrorEntry 与实际不符');
       if (String(w.text || '').length < 12) bad126.push(nm + ':说明太短');
     }
@@ -4077,6 +4079,75 @@ try {
   } catch (error) {
     check('第 195 轮闸', false, String(error && error.message))
   }
+}
+
+// ── 第 196 轮：关系的 direction / onewayWhy / quoteLine 与 tieAlign，四件事要互相对得上 ──
+// 一、direction 与 support 都是从 said/heard 算出来的（>=2 才算开口），那就回去验一遍。
+// 二、onewayWhy 里的两个数字必须是 said/heard，不能是 coBoth 的段落数；往回查对方卡要按 / 拆。
+// 三、quoteLine 只被第 59 轮查过「在 1..4000 里」，从来没查那一行写的是不是这句话。行号指的是「说话人自己的台词档」。
+// 四、tieAlign 是构建时算的「措辞与证据对不对」，存下来就得是 ok；有 overclaim 就说明台词证据撑不起那句话。
+try {
+  const idx196 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const html196 = readFileSync(new URL('../docs/lines.html', import.meta.url), 'utf8')
+  const m196 = html196.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)
+  const LD196 = m196 ? JSON.parse(m196[1]) : {}
+  const P196 = ' \u3000,\uff0c.\u3002;\uff1b:\uff1a!\uff01?\uff1f\u3001\u00b7\u30fb~\uff5e\u2026\u2025\u300c\u300d\u300e\u300f()\uff08\uff09[]\u3010\u3011<>\u300a\u300b"\'\u201c\u201d\u2018\u2019-\u2014\u30fc'
+  const N196 = (s) => {
+    const drop = new Set(Array.from(P196))
+    return Array.from(String(s == null ? '' : s)).filter((ch) => !drop.has(ch)).join('')
+  }
+  const edges196 = []
+  for (const [name, p] of Object.entries(idx196)) {
+    if (name === '_meta' || !p || typeof p !== 'object') continue
+    for (const r of (p.relations || [])) if (r && typeof r === 'object') edges196.push([name, r])
+  }
+  const bad196a = []
+  const bad196b = []
+  const bad196c = []
+  const bad196d = []
+  let q196 = 0
+  let dir196 = 0
+  let ow196 = 0
+  for (const [name, r] of edges196) {
+    const said = Number(r.said || 0)
+    const heard = Number(r.heard || 0)
+    const dir = String(r.direction || '')
+    const wantDir = said >= 2 && heard >= 2 ? 'both' : said >= 2 ? 'oneway-out' : heard >= 2 ? 'oneway-in' : 'none'
+    dir196++
+    if (dir !== wantDir) bad196a.push(`${name}->${r.name || ''}:direction ${dir} 应为 ${wantDir}（said/heard ${said}/${heard}）`)
+    const wantSup = said + heard >= 2 ? 'spoken' : 'setup'
+    if (String(r.support || '') !== wantSup) bad196a.push(`${name}->${r.name || ''}:support ${r.support} 应为 ${wantSup}`)
+    const q = String(r.quote || '')
+    const ql = Number(r.quoteLine || 0)
+    if (q.trim() && ql > 0) {
+      q196++
+      const rows196 = Array.isArray(LD196[name]) ? LD196[name] : []
+      const own = ql >= 1 && ql <= rows196.length ? N196(Array.isArray(rows196[ql - 1]) ? rows196[ql - 1][0] : rows196[ql - 1]) : ''
+      if (!own || !own.includes(N196(q))) bad196b.push(`${name}->${r.name || ''}:quoteLine ${ql} 那一行找不到「${q.slice(0, 12)}」`)
+    }
+    const w = r.onewayWhy
+    if (w) {
+      ow196++
+      if (Number(w.mine) !== said) bad196c.push(`${name}->${r.name || ''}:onewayWhy.mine ${w.mine} ≠ said ${said}`)
+      if (Number(w.theirs) !== heard) bad196c.push(`${name}->${r.name || ''}:onewayWhy.theirs ${w.theirs} ≠ heard ${heard}`)
+      const t = String(w.text || '')
+      if (!t.includes(`她提对方 ${said} 次`) || !t.includes(`对方提她 ${heard} 次`)) {
+        bad196c.push(`${name}->${r.name || ''}:卡片文字里的次数与 said/heard 不一致「${t.slice(0, 24)}」`)
+      }
+    }
+    const ta = String(((r.tieAlign || {}).kind) || '')
+    if (ta && ta !== 'ok') bad196d.push(`${name}->${r.name || ''}:tieAlign ${ta}`)
+  }
+  check('第 196 轮：direction 与 support 都能从 said/heard 重算回来',
+    bad196a.length === 0 && dir196 >= 120, `${dir196} 条 / 不符 ${bad196a.length} 条 | ${bad196a.slice(0, 2).join(' ; ')}`)
+  check('第 196 轮：quoteLine 那一行真的写着这句话（说话人自己的台词档）',
+    bad196b.length === 0 && q196 >= 40, `引文 ${q196} 条 / 对不上 ${bad196b.length} 条 | ${bad196b.slice(0, 2).join(' ; ')}`)
+  check('第 196 轮：onewayWhy 里写的次数就是 said/heard',
+    bad196c.length === 0 && ow196 >= 25, `单向说明 ${ow196} 条 / 不符 ${bad196c.length} 条 | ${bad196c.slice(0, 2).join(' ; ')}`)
+  check('第 196 轮：没有说法超出证据的关系（tieAlign 全是 ok）',
+    bad196d.length === 0, `不符 ${bad196d.length} 条 | ${bad196d.slice(0, 3).join(' ; ')}`)
+} catch (error) {
+  check('第 196 轮闸', false, String(error && error.message))
 }
 
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)
