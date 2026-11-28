@@ -1,5 +1,5 @@
-// 更新海报：把本轮修复画成一张竖版海报（离线、只用仓库内素材）。
-// 用法：node tools/poster.mjs [--out 路径] [--variant 名字]
+// 更新海报：一整块对话框，从左上角到右下角斜切，右上=有戒指（正常），左下=没戒指（化け）。
+// 用法：node tools/poster.mjs [--out 路径]
 // 注意：spawnSync + stdio:'ignore' 起 Edge——沙箱下别用管道捕获。
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -11,31 +11,52 @@ const OUT_DIR = join(ROOT, 'state')
 const PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 
 const client = readFileSync(join(ROOT, 'client.js'), 'utf8')
-
 function constOf(name) {
   const at = client.indexOf(`const ${name} = `)
   if (at < 0) throw new Error(`找不到常量 ${name}`)
   const start = client.indexOf("'", at)
-  const end = client.indexOf("'\n", start)
-  return client.slice(start + 1, end)
+  return client.slice(start + 1, client.indexOf("'\n", start))
 }
-
 const FRAME_URI = constOf('FRAME_URI')
 const PATTERN_URI = constOf('PATTERN_URI')
-const WOOD_URI = constOf('WOOD_URI')
-const RING_URI = constOf('RING_URI')
 
-const facePng = (id) => `data:image/png;base64,${readFileSync(join(ROOT, 'assets/faces', `${id}.png`)).toString('base64')}`
-const FACE_PRI = facePng('g050') // 普利凯特：豁免名单里那位
-const FACE_ALICE = facePng('g001') // 爱丽丝·利德尔：化け那位
+const face = (id) => `data:image/png;base64,${readFileSync(join(ROOT, 'assets/faces', `${id}.png`)).toString('base64')}`
+const FACE_ALICE = face('g001')
+
+const W = 1080
+const H = 1350
+const BOX_W = 900
+const BOX_H = 840
+
+// 化け算法与 client.js 的 mojibakeText() 同源：UTF-8 字节按 Shift_JIS 读，坏字节落成 ・
+const DECODER = new TextDecoder('shift_jis')
+// 三行短句：每行都短到两种字体都不会折行 —— 斜线才能在同一行上一刀两断
+const LINES = ['您一直…一直都在寻找我呢…', '所以，已经……', '请永远地看着我一个就好了', '……我爱着你…', '请不要忘记我…先生……']
+const SENTENCE = LINES.join('\n')
+const garbleOne = (line) => DECODER.decode(new TextEncoder().encode(line)).replace(/\ufffd+/g, '・')
+const garbled = LINES.map(garbleOne).join('\n')
+
+// 斜线方程：从框内左上角到右下角。每行按「斜线在这一行的 x」决定切在第几个字，
+// 于是阶梯状的字界与那条线重合，视觉上就是一刀切开。
+const INNER_W = BOX_W - 36
+const INNER_H = BOX_H - 36
+const PAD_TOP = 210
+const PAD_X = 40
+const FONT = 48
+const LINE_H = Math.round(FONT * 1.62)
+const emOf = (ch) => { const c = ch.codePointAt(0); return c >= 0x2e80 || c === 0xff61 ? 1 : 0.5 }
+
+const linesHtml = LINES.map((line, i) => {
+  const seamY = PAD_TOP + i * LINE_H + LINE_H / 2
+  const seamX = Math.round((seamY / INNER_H) * INNER_W) - PAD_X
+  return `<div class="ln"><span class="s" style="clip-path:inset(0 0 0 ${seamX}px)">${line}</span>`
+    + `<div class="gclip" style="width:${seamX}px"><span>${garbleOne(line).replace(/\n/g, '')}</span></div></div>`
+}).join('')
 
 const fontCss = `
 @font-face{font-family:'Lolita';src:url('file:///${join(ROOT, 'assets/fonts/lolita-main.woff2').replace(/\\/g, '/')}') format('woff2');font-display:block}
 @font-face{font-family:'LolitaExt';src:url('file:///${join(ROOT, 'assets/fonts/lolita-ext.woff2').replace(/\\/g, '/')}') format('woff2');font-display:block}
 `
-
-const W = 1080
-const H = 1440
 
 const html = `<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><title>dsh-blacksouls ${PKG.version}</title>
@@ -44,102 +65,81 @@ ${fontCss}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:${W}px;height:${H}px;overflow:hidden}
 body{
-  background-image:linear-gradient(180deg,rgba(8,3,5,.86),rgba(8,3,5,.94)),url(${PATTERN_URI});
+  background-image:linear-gradient(180deg,rgba(8,3,5,.90),rgba(8,3,5,.96)),url(${PATTERN_URI});
   background-size:auto,96px 96px;
   color:#f2e6d8;font-family:'Lolita','Yu Mincho','MS Mincho',Georgia,serif;
-  display:flex;flex-direction:column;padding:64px 72px 56px;
+  display:flex;flex-direction:column;align-items:center;padding:70px 0 56px;
 }
 .vignette{position:fixed;inset:0;pointer-events:none;
-  background:radial-gradient(120% 80% at 50% 12%,rgba(255,150,80,.10),transparent 60%),
-             radial-gradient(140% 90% at 50% 120%,rgba(0,0,0,.85),transparent 60%)}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
-.kicker{font-family:'LolitaExt','Yu Mincho',serif;font-size:17px;letter-spacing:.2em;color:#c9a26a;text-transform:uppercase;white-space:nowrap}
-.chip{
-  border:6px solid transparent;border-image:url(${FRAME_URI}) 8 stretch;
+  background:radial-gradient(110% 70% at 72% 18%,rgba(255,150,80,.13),transparent 62%),
+             radial-gradient(130% 80% at 18% 96%,rgba(0,0,0,.9),transparent 60%)}
+
+header{width:${BOX_W}px;display:flex;align-items:center;justify-content:space-between}
+.kicker{font-family:'LolitaExt','Yu Mincho',serif;font-size:17px;letter-spacing:.2em;color:#c9a26a;white-space:nowrap}
+.chip{border:6px solid transparent;border-image:url(${FRAME_URI}) 8 stretch;
   background:linear-gradient(180deg,#2a0b12 0%,#14060a 100%);
-  padding:8px 20px;font-size:22px;letter-spacing:.08em;color:#f6d9a8;white-space:nowrap}
-h1{margin-top:34px;font-size:96px;line-height:1.08;letter-spacing:.02em;
-   text-shadow:0 0 34px rgba(255,120,60,.28),0 6px 0 rgba(0,0,0,.55)}
-h1 em{font-style:normal;color:#ff8f4d}
-.sub{margin-top:22px;font-size:27px;line-height:1.65;color:#d8c6b2;max-width:860px}
-.sub b{color:#ffd9a0;font-weight:400}
-.rule{margin:34px 0 0;height:6px;border:0;
-  background:linear-gradient(90deg,transparent,rgba(255,150,80,.55),rgba(255,150,80,.1),transparent)}
+  padding:6px 16px;font-size:20px;color:#f6d9a8;white-space:nowrap}
 
-.demo{display:flex;gap:26px;margin-top:38px}
-.card{flex:1;position:relative;padding:22px 22px 24px;
-  border:14px solid transparent;border-image:url(${FRAME_URI}) 8 round;
-  background:linear-gradient(180deg,rgba(22,9,13,.85),rgba(12,4,7,.92))}
-.card .tag{font-family:'LolitaExt',serif;font-size:16px;letter-spacing:.22em;color:#c9a26a}
-.card .who{display:flex;align-items:center;gap:14px;margin-top:14px}
-.face{width:64px;height:64px;flex:none;image-rendering:pixelated;
-  background-repeat:no-repeat;background-position:center;background-size:contain;
-  border:5px solid transparent;border-image:url(${FRAME_URI}) 8 stretch;background-color:#170a0d}
-.who span{font-size:24px;color:#f2e6d8}
-.line{margin-top:16px;font-size:23px;line-height:1.5;color:#e8dacb;min-height:104px}
-.line.garbled{color:#f0b7a2;letter-spacing:.02em;
-  font-family:'SimSun','宋体','MS Gothic','Yu Gothic UI',monospace;font-size:24px;line-height:1.5}
-.note{margin-top:10px;font-size:17px;color:#9d8672}
-.ok .tag{color:#7fd6a4}
-.bad .tag{color:#ff8f4d}
+.slot{position:relative;width:${BOX_W}px;height:${BOX_H}px;margin-top:74px;
+  border:18px solid transparent;border-image:url(${FRAME_URI}) 8 round;
+  background-image:linear-gradient(180deg,rgba(12,5,8,.74),rgba(10,4,6,.86)),url(${PATTERN_URI});
+  background-size:auto,72px 72px;box-shadow:0 24px 60px rgba(0,0,0,.72)}
+.inner{position:absolute;inset:0}
+.who{position:absolute;left:40px;top:32px;display:flex;align-items:center;gap:14px;z-index:3}
+.face{width:60px;height:60px;image-rendering:pixelated;flex:none;
+  background-repeat:no-repeat;background-position:center;background-size:contain;background-color:#170a0d;
+  border:5px solid transparent;border-image:url(${FRAME_URI}) 8 stretch}
+.who b{font-weight:400;font-size:26px;color:#f2e6d8}
+.who i{font-style:normal;font-family:'LolitaExt',serif;font-size:14px;letter-spacing:.18em;color:#9d8672;
+  border-left:1px solid rgba(201,162,106,.45);padding-left:12px}
 
-.fix{margin-top:40px;display:grid;gap:16px}
-.row{display:flex;gap:16px;align-items:flex-start;font-size:24px;line-height:1.5;color:#e2d3c1}
-.dot{flex:none;margin-top:11px;width:11px;height:11px;background:#ff8f4d;
-  box-shadow:0 0 12px rgba(255,143,77,.9);transform:rotate(45deg)}
-.row i{font-style:normal;color:#ffd9a0}
+/* 每行三层：底下是完整的正常台词，上面盖一层同样位置的化け，只让它在斜线左侧露出来 */
+.lines{position:absolute;inset:0;padding:${PAD_TOP}px ${PAD_X}px 40px}
+.ln{position:relative;height:${LINE_H}px;white-space:pre}
+.ln .s{position:absolute;left:0;top:0;font-size:${FONT}px;line-height:1.62;letter-spacing:.01em;color:#f8eee2}
+.ln .gclip{position:absolute;left:0;top:0;height:100%;overflow:hidden}
+.ln .gclip span{display:block;white-space:pre;font-size:${FONT}px;line-height:1.62;letter-spacing:.01em;
+  color:#ffb99a;font-family:'SimSun','宋体','MS Gothic',monospace}
+.seam{position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(to bottom right,transparent calc(50% - 1.3px),
+    rgba(255,172,92,.95) calc(50% - 1px),rgba(255,172,92,.95) calc(50% + 1px),
+    transparent calc(50% + 1.3px));
+  filter:drop-shadow(0 0 12px rgba(255,140,70,.8))}
 
-footer{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-top:32px}
-.ring{width:96px;height:92px;image-rendering:pixelated;
-  background:url(${RING_URI}) center/contain no-repeat;
-  filter:drop-shadow(0 0 22px rgba(255,150,60,.55));transform:rotate(-8deg)}
-.drawerbar{display:flex;align-items:center;gap:12px;padding:10px 16px;
-  border:6px solid transparent;border-image:url(${FRAME_URI}) 8 stretch;
-  background-image:linear-gradient(180deg,rgba(150,92,46,.26),rgba(26,13,8,.40)),url(${WOOD_URI});
-  background-size:auto,16px 16px;image-rendering:pixelated;font-size:19px;color:#f6d9a8}
-.knob{width:34px;height:8px;background:linear-gradient(180deg,#e2a45c,#8a5222);border-radius:4px}
-.meta{text-align:right;font-size:18px;line-height:1.7;color:#9d8672}
-.meta b{color:#e8dacb;font-weight:400}
+.pin{position:absolute;font-family:'LolitaExt',serif;font-size:16px;letter-spacing:.16em;z-index:4;
+  padding:5px 12px;border:5px solid transparent;border-image:url(${FRAME_URI}) 8 stretch;
+  background:linear-gradient(180deg,#1d0a10,#0e0407)}
+.pin.on{right:-20px;top:-28px;color:#8fe0b0}
+.pin.off{left:-20px;bottom:-28px;color:#ffa173}
+
+footer{margin-top:auto;width:${BOX_W}px;display:flex;align-items:baseline;justify-content:space-between;
+  font-size:17px;color:#9d8672;border-top:1px solid rgba(201,162,106,.28);padding-top:20px}
+footer b{font-weight:400;color:#e8dacb}
 </style></head>
 <body>
 <div class="vignette"></div>
 
 <header>
-  <div class="kicker">Black Souls Skin · for DeepSeek Harness</div>
-  <div class="chip">v${PKG.version} · 第 205 轮</div>
+  <div class="kicker">Black Souls Skin · DSH</div>
+  <div class="chip">v${PKG.version}</div>
 </header>
 
-<h1>戒指不在木盒里，<br>他们<em>只会说乱码</em></h1>
-<p class="sub">复制原作的 SEN 演出：<b>SEN 掉到 30 以下，NPC 台词开始化け</b>。
-戒指一拖出木盒，浮窗里的人当场改口；放回去，已经输出的字逐字还原 —— 不是重放，是同一段文字被读了回来。</p>
-<hr class="rule">
-
-<div class="demo">
-  <div class="card ok">
-    <div class="tag">RING IN THE DRAWER</div>
-    <div class="who"><div class="face" style="background-image:url(${FACE_PRI})"></div><span>普利凯特</span></div>
-    <div class="line">Miss・普利凯特必须得一直闪闪发光才行呢！<br>毕竟是大伙眼里第一闪耀的星星呀☆☆☆</div>
-    <div class="note">豁免名单 16 人：原作里这些人本来就不化け</div>
+<div class="slot">
+  <div class="inner">
+    <div class="who">
+      <div class="face" style="background-image:url(${FACE_ALICE})"></div>
+      <b>爱丽丝·利德尔</b><i>SEN 30 ↓</i>
+    </div>
+    <div class="lines">${linesHtml}</div>
   </div>
-  <div class="card bad">
-    <div class="tag">RING OUT OF THE DRAWER</div>
-    <div class="who"><div class="face" style="background-image:url(${FACE_ALICE})"></div><span>爱丽丝·利德尔</span></div>
-    <div class="line garbled">蜿ｯ謔ｲ逧・∵・陟｢逧・∝ｰ丞ｧ大ｨ倡鯵<br>荳ｽ荳・</div>
-    <div class="note">UTF-8 字节按 Shift_JIS 读：可悲的、愚蠢的、小姑娘爱丽丝</div>
-  </div>
-</div>
-
-<div class="fix">
-  <div class="row"><span class="dot"></span><span><i>修：</i>点评浮窗的正文原来不化け —— 只豁免外壳，正文跟着一起乱码</span></div>
-  <div class="row"><span class="dot"></span><span><i>修：</i>观察根改成 <i>document.body</i>，浮窗后开也能补扫，不再只盯对话区</span></div>
-  <div class="row"><span class="dot"></span><span><i>加：</i><i>garbled()</i> / <i>resyncMojibake()</i> 两条 API，换人设自动重扫</span></div>
-  <div class="row"><span class="dot"></span><span><i>门：</i>合计 1033 → <i>1036</i> 条断言（真浏览器抽屉 24 → 26），数据一致性 508 未动</span></div>
+  <div class="seam"></div>
+  <div class="pin on">戒指在木盒里</div>
+  <div class="pin off">戒指被拿走了</div>
 </div>
 
 <footer>
-  <div class="drawerbar"><span class="knob"></span><span>普利凯特戒</span></div>
-  <div class="ring"></div>
-  <div class="meta">github.com/jw114514815/dsh-blacksouls<br><b>v${PKG.version}</b> · check_data 508 / check.mjs 1036</div>
+  <span>github.com/jw114514815/dsh-blacksouls</span>
+  <span><b>v${PKG.version}</b> · 508 / 1036</span>
 </footer>
 </body></html>`
 
@@ -169,3 +169,4 @@ if (result.error) {
   process.exit(1)
 }
 console.log(`✓ poster ${W}×${H} @2x  ${out}`)
+console.log(`  化け样例：${garbled}`)
