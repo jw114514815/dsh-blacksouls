@@ -200,6 +200,13 @@ ${RECAP_CSS}
     </div>
   </div>
   <div data-dsbs-composer style="position:fixed;left:80px;top:430px;width:640px;height:150px"></div>
+  <div data-dsbs-recap style="position:fixed;left:760px;top:40px;width:320px">
+    <div data-dsbs-recap-plate id="recap-plate">爱丽丝·利德尔</div>
+    <div data-dsbs-recap-body id="recap-body" style="padding:8px;color:#f2e6d8">
+      <p id="recap-p">蠕动潜行者已经不再是大家所熟识的诡术师了。</p>
+    </div>
+    <button data-dsbs-recap-close id="recap-close">关闭</button>
+  </div>
   <pre id="out" style="position:fixed;left:-9999px;top:0"></pre>
 <script>
 ${CONSTS}
@@ -271,10 +278,12 @@ ${FNS}
      * 所以基线必须在 ① 之前抓，否则抓到的是已经化け过的版本，比对永远"没变"）。 */
     const assistP = document.querySelector('#b-assist p')
     const userP = document.querySelector('#b-user p')
+    const recapP = document.querySelector('#recap-p')
     const kanaCount = (s) => Array.from(String(s)).filter((ch) => ch >= '\uFF61' && ch <= '\uFF9F').length
     const plainAssist = assistP.textContent
     const plainUser = userP.textContent
-    rec.plain = { assist: plainAssist, user: plainUser, kana: kanaCount(plainAssist) }
+    const plainRecap = recapP.textContent
+    rec.plain = { assist: plainAssist, user: plainUser, recap: plainRecap, kana: kanaCount(plainAssist) }
 
     /* ① 悬停就拉开：高度从柜面（front）长到 open，底边始终钉在输入框上沿 */
     ptr('pointerenter', 0, 0, drawerEl)
@@ -380,6 +389,19 @@ ${FNS}
     stage.syncMojibake()
     await frames(2)
     rec.mojiAgain = { assist: assistP.textContent, changed: assistP.textContent !== plainAssist }
+
+    /* ⑥″ 点评浮窗：正文跟着化け，外壳（名牌 / 关闭）不动 —— 用户要的是「悬浮窗里的人只会说乱码」。 */
+    const recapPlate = document.querySelector('#recap-plate')
+    const recapClose = document.querySelector('#recap-close')
+    rec.mojiRecap = {
+      body: recapP.textContent,
+      changed: recapP.textContent !== plainRecap,
+      kana: kanaCount(recapP.textContent),
+      plate: recapPlate.textContent,
+      close: recapClose.textContent,
+      bodySel: recapP.closest('[data-dsbs-recap-body]') ? 'body' : 'none',
+      isSelf: Boolean(recapP.closest(MOJIBAKE_SELF_SEL)),
+    }
 
     /* 流式：宿主后塞进来的一段也要化け（MutationObserver 那条路） */
     const streamP = document.createElement('p')
@@ -533,6 +555,13 @@ check('真 DOM：换回非豁免人设又立刻变乱码',
 check('真 DOM：戒指在外时新生成的一段也是乱码（流式也管）',
   r.mojiStream && r.mojiStream.changed === true && r.mojiStream.kana >= 6,
   JSON.stringify(r.mojiStream))
+check('真 DOM：点评浮窗的正文跟着化け（悬浮窗里的人只会说乱码）',
+  r.mojiRecap && r.mojiRecap.changed === true && r.mojiRecap.kana >= 8 && r.mojiRecap.bodySel === 'body'
+  && r.mojiRecap.isSelf === false,
+  JSON.stringify(r.mojiRecap))
+check('真 DOM：点评浮窗的外壳不化け（名牌与关闭按钮照旧）',
+  r.mojiRecap && r.mojiRecap.plate === '爱丽丝·利德尔' && r.mojiRecap.close === '关闭',
+  JSON.stringify(r.mojiRecap))
 check('真 DOM：戒指放回木盒，已经输出的乱码逐字还原', r.stored.restored === true,
   JSON.stringify({ assist: r.stored.assist, stream: r.stored.stream }))
 check('真 DOM：拖回内腔松手就收起来（落盘 stored）',

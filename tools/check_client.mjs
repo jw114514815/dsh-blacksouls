@@ -1398,8 +1398,10 @@ await (async () => {
   const selfSel = String(extractConst('MOJIBAKE_SELF_SEL'))
   check('标记：用户侧认宿主的真标记', userSel.includes('[data-message-bubble]')
     && userSel.includes('[data-chat-flow-kind="user"]'), userSel)
-  check('标记：自己的 UI 不会被化け', ['[data-dsbs-drawer]', '[data-dsbs-ring]', '[data-dsbs-recap]', '[data-dsbs-plate]']
+  check('标记：自己的 UI 不会被化け', ['[data-dsbs-drawer]', '[data-dsbs-ring]', '[data-dsbs-recap-menu-list]', '[data-dsbs-plate]']
     .every((piece) => selfSel.includes(piece)), selfSel)
+  check('标记：点评浮窗只豁免外壳，正文要化け', !selfSel.includes('[data-dsbs-recap]')
+    && !selfSel.includes('[data-dsbs-recap-body]') && selfSel.includes('[data-dsbs-recap-plate]'), selfSel)
   check('标记：归属靠 closest 真判（不是看类名猜）', /const sideOf = \(node\) =>/.test(SRC)
     && /shouldGarble\(side\)/.test(SRC) && SRC.includes('el.closest(MOJIBAKE_USER_SEL)'))
 }

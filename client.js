@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     /** 与 package.json 的 name 一致；同时也是主题覆盖层的 source 身份。 */
     const PKG = 'dsh-blacksouls'
     /** 版本号：三处（package.json / index.js / client.js）由 tools/bump.mjs 一起改。 */
-    const VERSION = '5.63.0'
+    const VERSION = '5.63.1'
     /** 对外接口版本：破坏性变更才 +1，只增不减。 */
     const API_VERSION = 1
     /** locale 命名空间。 */
@@ -4867,8 +4867,12 @@ let repairNote = null
     /** 用户那侧的标记：宿主给用户气泡挂了 `data-message-bubble`，用户行是 `data-chat-flow-kind="user"`。 */
     const MOJIBAKE_USER_SEL = '[data-message-bubble],[data-chat-flow-kind="user"],[contenteditable]'
 
-    /** 自己的 UI（抽屉/戒指/取名面板/点评浮窗/头像牌）永远不化け，否则连开关都看不懂了。 */
-    const MOJIBAKE_SELF_SEL = '[data-dsbs-drawer],[data-dsbs-ring],[data-dsbs-picker],[data-dsbs-recap],[data-dsbs-plate],[data-dsbs-face],[data-dsbs-composer],[data-dsbs-box]'
+    /**
+     * 自己的 UI 永远不化け，否则连开关都看不懂了。
+     * 注意点评浮窗只豁免「外壳」——脸、名牌、菜单、设置、关闭、拖拽把手、状态行；
+     * 它的正文（`[data-dsbs-recap-body]`）是角色在说话，要跟着一起化け。
+     */
+    const MOJIBAKE_SELF_SEL = '[data-dsbs-drawer],[data-dsbs-ring],[data-dsbs-picker],[data-dsbs-plate],[data-dsbs-face],[data-dsbs-composer],[data-dsbs-box],[data-dsbs-recap-open],[data-dsbs-recap-face],[data-dsbs-recap-faceframe],[data-dsbs-recap-plate],[data-dsbs-recap-menu-btn],[data-dsbs-recap-menu-list],[data-dsbs-recap-settings],[data-dsbs-recap-close],[data-dsbs-recap-settings-close],[data-dsbs-recap-grip],[data-dsbs-recap-chip],[data-dsbs-recap-status]'
 
     /** 这个名字是否豁免（豁免＝照常说话）。 */
     function keepSane(name) {
@@ -4942,6 +4946,28 @@ let repairNote = null
         } catch {
           return null
         }
+      }
+
+      /**
+       * 点评浮窗的正文。它不在对话区里（是 body 级浮层），所以要单独扫一遍 —— 用户要的是
+       * 「悬浮窗里的人只会说乱码」，只化け聊天区就成了半成品。
+       */
+      const recapRoot = () => {
+        try {
+          return document.querySelector('[data-dsbs-recap-body]')
+        } catch {
+          return null
+        }
+      }
+
+      /** 要扫的全部根：对话区 + 点评浮窗正文。 */
+      const roots = () => {
+        const list = []
+        const chat = chatRoot()
+        if (chat) list.push(chat)
+        const recap = recapRoot()
+        if (recap && recap !== chat) list.push(recap)
+        return list
       }
 
       const faceName = () => {
@@ -5018,7 +5044,9 @@ let repairNote = null
 
       const applyAll = () => {
         writing = true
-        try { eachText(chatRoot(), sync) } finally { writing = false }
+        try {
+          for (const root of roots()) eachText(root, sync)
+        } finally { writing = false }
       }
 
       const schedule = () => {
@@ -5032,7 +5060,8 @@ let repairNote = null
 
       const observe = () => {
         if (observer || typeof MutationObserver !== 'function') return
-        const root = chatRoot()
+        /* 盯整个 body：点评浮窗是后开的，只盯对话区会漏掉它；schedule() 一帧只跑一次，代价可控。 */
+        const root = document.body
         if (!root) return
         observer = new MutationObserver(() => {
           if (writing) return
