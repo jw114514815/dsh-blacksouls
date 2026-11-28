@@ -1,14 +1,14 @@
 # 交接文档 — dsh-blacksouls
 
 > 写给接手的会话/人。**以工作区实际文件为准**，不要相信任何旧笔记或历史摘要。
-> 最后一次核对：5.59.0 / HEAD `a9c9deb` / `check_data 504` + `check.mjs 893` 双绿。
+> 最后一次核对：5.60.0 / HEAD `a9c9deb` / `check_data 508` + `check.mjs 897` 双绿。
 
 ---
 
 ## 0. 三十秒摘要
 
 - 这是 **DeepSeek Harness 的一个 bundle 插件**：换皮（BLACK SOULS II 的玫瑰边框、牌背、游戏原字体、角色头像胶囊、点评浮窗）+ 把 49 张角色人设卡注入到「点评」浮窗的 system prompt 里。
-- 同时它是一个**有闸门的数据工程**：49 张卡、55 个字段、122 条关系、136 条台词样例，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 504 + 893 条机器断言。
+- 同时它是一个**有闸门的数据工程**：49 张卡、56 个字段、122 条关系、136 条台词样例，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 508 + 897 条机器断言。
 - 三条最容易犯的错：① 直接改 `assets/personas/index.json`（产物，会被覆盖）；② 所有 Python 脚本必须 `py -u`（Electron 不认 `.py`）；③ 加渲染元素前先 grep 两个 check 脚本有没有在数那个 class。
 
 ---
@@ -20,7 +20,7 @@
 | 插件 | `index.js`（Host 九组路由）、`client.js`（注入 CSS/JS）、`cordis.patch.yml`（`skin: souls` / `showSkins: true`）、`locale/`、`icon.svg` |
 | 数据 | `tools/personas_src.json`（**唯一底稿**，212 KB）→ 六步生成 → `assets/personas/index.json`（815 KB）+ `docs/personas.html`（909 KB） |
 | 素材 | `assets/frame.png` `bg.png` `suit.png` `window.png` `pattern.png`（全部从游戏 `Window.png` 切/染）、`assets/faces/g001…g049.png`、`assets/fonts/lolita-{main,ext}.woff2`、`assets/lines/index.json`（台词行数与 tag，无原文） |
-| 文档 | `docs/DETAIL.md`（673 KB / 15,313 行，逐轮开发记录，最大的一份）、`docs/persona_{schema,fields,matrix,audit}.md`、`docs/residue_audit.md`、`docs/lines.html`、`docs/personas.html`、`docs/preview-*.webp`（215 张预览图） |
+| 文档 | `docs/DETAIL.md`（679 KB / 15,411 行，逐轮开发记录，最大的一份）、`docs/persona_{schema,fields,matrix,audit}.md`、`docs/residue_audit.md`、`docs/lines.html`、`docs/personas.html`、`docs/preview-*.webp`（215 张预览图） |
 | 物料 | `docs/promo/dsh-blacksouls-promo.mp4`（2:04）+ `dsh-blacksouls-poster.png` |
 
 运行时状态落在 `state/`（`_state.json`、`_diag.log`、`_font.log`），**已被 gitignore，不要提交**。
@@ -83,13 +83,13 @@ py -u tools/verify_personas.py         # 15 步流水线，写 persona_pairs.md 
 ```powershell
 $env:ELECTRON_RUN_AS_NODE = '1'
 $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
-& $exe tools\check_data.mjs     # 504 passed, 0 failed
-& $exe tools\check.mjs          # 合计 893 passed（含真浏览器焦点 9 + 数据一致性 504）
+& $exe tools\check_data.mjs     # 508 passed, 0 failed
+& $exe tools\check.mjs          # 合计 897 passed（含真浏览器焦点 9 + 数据一致性 508）
 ```
 
 `check.mjs` 里的「真浏览器焦点 9 条」会用无头 Edge 真跑 `focusDescriptor/focusPolicy/stopIdOf`，不是 mock。
 
-**当前基线：504 / 893。** 加一张卡、加一个字段、加一条断言都会让 499 涨，改完记得同步更新本文与 `CHANGELOG.md`。
+**当前基线：508 / 897。** 加一张卡、加一个字段、加一条断言都会让 499 涨，改完记得同步更新本文与 `CHANGELOG.md`。
 
 ---
 
@@ -122,7 +122,7 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 1. **「拿局部当全部」——第 7 次了。** 把过滤后的池子当全集（`tagged_lines` 比 `docs/lines.html` 的 `red` 更严；`sampleLines` 只用前 12 字做子串匹配，会撞前置相似句）。**先读生成器源码确认口径，再算数。**
 2. **先定靶子后取证。** 想改 `pick_samples` 的算法，读完才发现那段代码不在执行路径上。**先 grep 调用点。**
 3. **中文改动别用 pwsh here-string。** 会 `MissingEndParenthesisInMethodCall`、全角标点乱码。用 `write`/`edit` 工具，或写 `.py` 用 `io.open(..., encoding="utf-8", newline="\n")` 做替换。
-4. **`docs/DETAIL.md` 是纯 LF**（15,313 个裸 LF）。写回必须 `newline="\n"`，用 CRLF 会整文件 diff。
+4. **`docs/DETAIL.md` 是纯 LF**（15,411 个裸 LF）。写回必须 `newline="\n"`，用 CRLF 会整文件 diff。
 5. **`bump` 要等。** `& $exe tools/bump.mjs 5.x.y 2>&1 | Out-String`，不加管道会提前返回，`client.js` 停在旧版本。
 6. **抽帧质检取镜头中段。** 视频 `HOLD=125 / FADE=9 @15fps` 下第 k 帧落在哪个镜头要自己算；抽到淡化帧会误判成「叠影 bug」（为此白试过三组 GIF `disposal` 参数）。
 7. **Pillow 读回 GIF 不可信。** 要验画面用 `msedge --headless=new --screenshot` 打开文件截图，或在保存前 `frames[k].save()` dump 真帧。
@@ -139,10 +139,9 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 
 | 项 | 说明 |
 |---|---|
-| 后续选题 | HANDOFF 排期里记过的五项（第 194 轮 `storyBasisNote`、第 195 轮繁体收口、第 196 轮 `relations` 交叉核、第 197 轮 `checkedTitles` 与 sources 抽查、第 198 轮名字归属）已全部完成。第 199 轮（短引普查）已完成：结论是短引一直有门（第 176 轮），真正松的是 `titleHit173` 兜底，已删。第 200 轮（C：sources 同源与可达性）已完成：42 张卡补了 47 个「查过」站点名、三站条目标题 100% 锁住、域名白名单 11 个、33 条链接全量存活抽查（无 404）。第 201 轮（B：引文代表性）已完成：45 条引文逐条核「是不是在说对方」（45/45 命中名号）、切片 23 条全部切在句读边界，加 2 条门。剩余 E/D 见下表；新选题另见 `docs/DETAIL.md` 每轮末尾「这条门查不到什么」——那里列的都是当前没有任何断言在管的角落 |
-| GitHub Release | 远端有 10 个 tag（`v5.51.0` … `v5.59.0`），但**网页 Release 只建到 `v5.51.2`**：`v5.52.0` 起的八个 tag 都没有 Release 页。本机没有 `gh`、也没有 `GITHUB_TOKEN`，只能网页建：`https://github.com/jw114514815/dsh-blacksouls/releases/new`（正文从 `CHANGELOG.md` 对应段落取）。`git push` 偶发 `Recv failure: Connection was reset`，重试一次就过——别急着改配置 |
+| 后续选题 | HANDOFF 排期里记过的五项（第 194 轮 `storyBasisNote`、第 195 轮繁体收口、第 196 轮 `relations` 交叉核、第 197 轮 `checkedTitles` 与 sources 抽查、第 198 轮名字归属）已全部完成。第 199 轮（短引普查）已完成：结论是短引一直有门（第 176 轮），真正松的是 `titleHit173` 兜底，已删。第 200 轮（C：sources 同源与可达性）已完成：42 张卡补了 47 个「查过」站点名、三站条目标题 100% 锁住、域名白名单 11 个、33 条链接全量存活抽查（无 404）。第 201 轮（B：引文代表性）已完成：45 条引文逐条核「是不是在说对方」（45/45 命中名号）、切片 23 条全部切在句读边界，加 2 条门。第 202 轮（E：译名裁决）已完成：选「写进卡面」而不是改键名，新增可选字段 `nameRule`（只 2 张卡），加 4 条门（写法不一的卡必须写、不许写到别卡、变体写法必须在语料里出现过、页面真渲染 2 处）。剩余 D 见下表；新选题另见 `docs/DETAIL.md` 每轮末尾「这条门查不到什么」——那里列的都是当前没有任何断言在管的角落 |
+| GitHub Release | 远端有 11 个 tag（`v5.51.0` … `v5.60.0`），但**网页 Release 只建到 `v5.51.2`**：`v5.52.0` 起的九个 tag 都没有 Release 页。本机没有 `gh`、也没有 `GITHUB_TOKEN`，只能网页建：`https://github.com/jw114514815/dsh-blacksouls/releases/new`（正文从 `CHANGELOG.md` 对应段落取）。`git push` 偶发 `Recv failure: Connection was reset`，重试一次就过——别急着改配置 |
 | 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
-| E：译名裁决 | 伊迪丝/伊迪斯（19:5）、罗丽娜/罗莉娜（49:2）两套写法定成一套，或把「卡名取哪套」写进卡面而不是只写 notes |
 | D：第 50 张卡 | 普利凯特·赤之偶像：要台词档、名录、头像、refs 一串一起动 |
 
 ---
