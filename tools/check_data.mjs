@@ -3355,7 +3355,7 @@ if (process.env.SKIP149 !== "1") {
           const t = norm173(q[1])
           if (t.length < 6) continue
           checked175 += 1
-          if (clean173[n].includes(t) || titleHit173(t)) continue
+          if (clean173[n].includes(t)) continue
           bad175.push(n + '/' + f + ':' + q[1].slice(0, 14))
         }
       }
@@ -3377,7 +3377,10 @@ if (process.env.SKIP149 !== "1") {
           const t = norm173(q[1])
           if (!t) continue
           checked176 += 1
-          if (clean173[n].includes(t) || titleHit173(t)) continue
+          // 第 199 轮：这里原来是 `clean173[n].includes(t) || titleHit173(t)`。
+          // 实测 486 条引文里靠 title 兜底活命的 0 条——全部能在本卡未遮蔽台词里
+          // 逐字找到，于是把兜底删掉，门更严：引文就是台词，标题不是台词。
+          if (clean173[n].includes(t)) continue
           bad176.push(n + '/' + f + ':' + q[1].slice(0, 12))
         }
       }
@@ -4364,6 +4367,57 @@ try {
 } catch (error) {
   check('第 198 轮闸', false, String(error && error.message))
 }
+
+// ── 第 199 轮：生成字段里的引文 ──
+// 第 175/176 轮只看 9 个手写字段（identity/core/habits/toUser/taboo/voice/story/battle/wants）。
+// 但产物里还有一批字段是生成器**从台词里抄出来的**：styleProof（最长句/最短句）、
+// extraSamples、keywords.examples、coreBasis.supports、voiceQuotes、worldterms.gloss。
+// 这些字段一旦抄错（截断、换了引号、混进标题）没有任何门会响——它们不在 175/176 的名单里。
+// 这一轮把它们收进来：每条「」引文都必须在本卡未遮蔽台词里逐字出现。
+// 查不到的是：community.* 与 relations.* 里的引文——那些引的是 rekowiki 词条或对方的台词，
+// 不是本卡台词（实测 355 条里一大半属于这种），硬套这条门会全红。
+try {
+  const P199 = " \u3000…‥、，。！？；：「」『』（）()\"'-~ー♪♥♡·・､.!,?;:"
+  const n199 = (s) => Array.from(String(s || '')).filter((c) => !P199.includes(c)).join('')
+  const GEN199 = ['styleProof', 'extraSamples', 'keywords', 'coreBasis', 'voiceQuotes', 'worldterms']
+  const cards199 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const html199 = String(readFileSync(join(PKG, 'docs', 'lines.html'), 'utf8') || '')
+  const m199 = html199.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)
+  const data199 = m199 ? JSON.parse(m199[1]) : {}
+  const own199 = {}
+  for (const n of Object.keys(data199)) {
+    own199[n] = n199((data199[n] || []).filter((r) => !r[1]).map((r) => r[0]).join(''))
+  }
+  const bad199 = []
+  let q199 = 0
+  const walk199 = (n, path, val) => {
+    if (typeof val === 'string') {
+      for (const mm of val.matchAll(/「([^」]{1,80})」/g)) {
+        const q = n199(mm[1])
+        if (!q) continue
+        q199 += 1
+        if (!(own199[n] || '').includes(q)) bad199.push(n + '/' + path + ':' + mm[1].slice(0, 12))
+      }
+      return
+    }
+    if (Array.isArray(val)) { val.forEach((x, i) => walk199(n, path + '[' + i + ']', x)); return }
+    if (val && typeof val === 'object') {
+      for (const k of Object.keys(val)) walk199(n, path + '.' + k, val[k])
+    }
+  }
+  for (const n of Object.keys(cards199)) {
+    if (n === '_meta') continue
+    for (const f of GEN199) {
+      if (cards199[n][f] !== undefined) walk199(n, f, cards199[n][f])
+    }
+  }
+  check('第 199 轮：生成字段里的引文必须是本卡台词原句',
+    bad199.length === 0 && q199 >= 40,
+    `生成字段引文 ${q199} 条 / 对不上 ${bad199.length} 条 | ${bad199.slice(0, 3).join(' ; ')}`)
+} catch (error) {
+  check('第 199 轮闸', false, String(error && error.message))
+}
+
 
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)
 for (const row of rows) {
