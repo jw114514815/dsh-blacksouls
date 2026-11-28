@@ -1,7 +1,7 @@
 {
   "version": 2,
   "note": "名字优先取 BLACK SOULS 2 汉化补丁里的 Actor/敌人名；找不到的保留音译并在 note 里标注。",
-  "excludeNote": "未收录：RPG Maker 通用素材（8e81334d/DS_Actor20/KH05_faces_VXAce_01/face071a/face073b/face079b/影1-5）、野兽杂兵（にわとり/ねこ/ねずみ/いぬ/ろば/あし/バッタ/シロクマ/チワワ/ahiru/hituzi/niku/me/poro/ぱんぷ/ばにー/プリ/ぱと/ほし/ガンマン 及全部「狂」变体）。",
+  "excludeNote": "未收录：RPG Maker 通用素材（8e81334d/DS_Actor20/KH05_faces_VXAce_01/face071a/face073b/face079b/影1-5）、野兽杂兵（にわとり/ねこ/ねずみ/いぬ/ろば/あし/バッタ/シロクマ/チワワ/ahiru/hituzi/niku/me/poro/ぱんぷ/ばにー/ぱと/ほし/ガンマン 及全部「狂」变体）。",
   "portraits": [
     {
       "sheet": "アリス・リデル",
@@ -345,6 +345,13 @@
       "name": "蛇神",
       "tier": "foe",
       "note": ""
+    },
+    {
+      "sheet": "プリ",
+      "cell": 0,
+      "name": "普利凯特",
+      "tier": "main",
+      "note": "赤之偶像；表名 プリ（非杂兵），8 格里只有 cell 0 有脸"
     }
   ]
 }

@@ -1,35 +1,38 @@
 # 交接文档 — dsh-blacksouls
 
 > 写给接手的会话/人。**以工作区实际文件为准**，不要相信任何旧笔记或历史摘要。
-> 最后一次核对：**2026-11-28 16:57** / 版本 `5.60.0` / HEAD `1af58fa` / 工作树干净 /
-> `check_data 508` + `check.mjs 897` 双绿（本次实际跑过，不是抄的）。
+> 最后一次核对：**2026-11-28 17:2x** / 版本 `5.61.0` / 最近提交 = 第 203 轮（5.61.0，`git log -1` 查）
+> / 工作树干净 / `check_data 508` + `check.mjs 897` 双绿（本次实际跑过，不是抄的）。
 
 ---
 
 ## 0. 三十秒摘要
 
-- 这是 **DeepSeek Harness 的一个 bundle 插件**：换皮（BLACK SOULS II 的玫瑰边框、牌背、游戏原字体、角色头像胶囊、点评浮窗）+ 把 49 张角色人设卡注入「点评」浮窗的 system prompt。
-- 同时它是一个**有闸门的数据工程**：49 张卡、56 个字段、122 条关系，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 **508 + 897** 条机器断言。
+- 这是 **DeepSeek Harness 的一个 bundle 插件**：换皮（BLACK SOULS II 的玫瑰边框、牌背、游戏原字体、角色头像胶囊、点评浮窗）+ 把 **50 张**角色人设卡注入「点评」浮窗的 system prompt。
+- 同时它是一个**有闸门的数据工程**：**50 张**卡、56 个字段、**126 条**关系，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 **508 + 897** 条机器断言。
 - 三条最容易犯的错：① 直接改 `assets/personas/index.json`（产物，会被覆盖）；② 所有 Python 脚本必须 `py -u`（Electron 不认 `.py`）；③ 加渲染元素前先 grep 两个 check 脚本有没有在数那个 class。
 
 ### 0.1 本次重建改了什么（相对上一版）
 
-上一版写于 5.60.0 提交前后，主体仍然有效。这次只做**核对与补齐**：
+上一版写于 5.60.0（第 202 轮收尾）。这一版是**第 203 轮把 D 做完之后**的实况：
 
 | 项 | 上一版 | 现在（已核实） |
 |---|---|---|
-| HEAD | `a9c9deb`（第 201 轮那次提交） | `1af58fa`（第 202 轮的 docs 提交） |
-| 远端 tag | 11 个 | **12 个**（`v5.51.0` … `v5.60.0`） |
-| 网页 Release | 「本机没有 token，只能网页建」 | **错**：token 能从 `git credential fill` 取到，API 一次建完（见 §10.1）。当前仍是 3 个（`v5.51.0/1/2`），缺 9 个 |
-| 素材陷阱 | 无 | **新增 §14**：`BLACKSOULS-素材` 里 1618 个 PNG 的 IEND CRC 是坏的，直接喂模型会让**整卷运行失败** |
-| 未完成 | 五项选题 | A/B/C/E 已完成（第 199–202 轮），只剩 **D：第 50 张卡**，且已在做（见 §9） |
+| 卡片 | 49 张 / 122 条关系 | **50 张 / 126 条关系**（新增 `普利凯特 / 赤之偶像`） |
+| 头像 | 49 张（`g001…g049`），名录 49 条 | **50 张（`g001…g050`），名录 50 条**；`プリ` 这条此前被当成野兽杂兵排除，实际是她 |
+| 台词 | 49 角色 / 5070 行 | **50 角色 / 5269 行**（`_其他角色.md` 1223 → 1024） |
+| 版本 / tag | `5.60.0` / 12 个 tag | `5.61.0` / **13 个 tag**（`v5.51.0` … `v5.61.0`） |
+| 网页 Release | 3 个，缺 9 个 | **仍缺**（现在应补 10 个：`v5.52.0`…`v5.61.0`），做法见 §10.1 |
+| 闸门 | 508 / 897 | **508 / 897（数字没变，但十几处内部常量跟着人口从 49 改成 50）** |
+| 素材陷阱 | 新增 §14 | 仍然有效；**`Faces\プリ.png` 就是她的表情表**（见 §9.1） |
 
 ### 0.2 为什么要有这份交接
 
 上一个会话（`session-1b6a0fe2-63c1-4953-9252-67487e805969`）在第 202 轮收尾、开始做 D（普利凯特）时，
 用 `read_image` 读了 `BLACKSOULS-素材\…\Faces\プリ.png`——那是一个 **IEND CRC 损坏**的 PNG。
 坏字节进了工具结果 → 之后**每一轮**请求都重放它 → provider 每次都 400，那个会话再也发不出新消息（详见 §14）。
-接手的会话从这里继续：**工作区状态是干净的，D 从第 203 轮开始。**
+第 203 轮从修复镜像取同一张图（`node _diag\png_fix.cjs --check` 报 bad 0）把它读完：**8 格里只有第 0 格
+有内容，就是普利凯特本人**。D 已完成，不再悬着。
 
 ---
 
@@ -38,9 +41,9 @@
 | 面 | 内容 |
 |---|---|
 | 插件 | `index.js`（Host 九组路由）、`client.js`（注入 CSS/JS）、`cordis.patch.yml`（`skin: souls` / `showSkins: true`）、`locale/`、`icon.svg` |
-| 数据 | `tools/personas_src.json`（**唯一底稿**，210 KB）→ 六步生成 → `assets/personas/index.json`（809 KB，49 张卡 / 122 条关系）+ `docs/personas.html`（891 KB） |
-| 素材 | `assets/frame.png` `bg.png` `suit.png` `window.png` `pattern.png`（全部从游戏 `Window.png` 切/染）、`assets/faces/g001…g049.png`、`assets/fonts/lolita-{main,ext}.woff2`、`assets/lines/index.json`（台词行数与 tag，无原文） |
-| 文档 | `docs/DETAIL.md`（**12,407 行**，逐轮开发记录，最大的一份）、`docs/persona_{schema,fields,matrix,audit}.md`、`docs/residue_audit.md`、`docs/lines.html`、`docs/personas.html`、`docs/preview-*.webp`（215 张预览图） |
+| 数据 | `tools/personas_src.json`（**唯一底稿**，214 KB）→ 六步生成 → `assets/personas/index.json`（约 810 KB，50 张卡 / 126 条关系）+ `docs/personas.html` |
+| 素材 | `assets/frame.png` `bg.png` `suit.png` `window.png` `pattern.png`（全部从游戏 `Window.png` 切/染）、`assets/faces/g001…g050.png`、`assets/fonts/lolita-{main,ext}.woff2`、`assets/lines/index.json`（台词行数与 tag，无原文） |
+| 文档 | `docs/DETAIL.md`（**15.5k+ 行**，逐轮开发记录，最大的一份）、`docs/persona_{schema,fields,matrix,audit}.md`、`docs/residue_audit.md`、`docs/lines.html`、`docs/personas.html`、`docs/preview-*.webp`（215 张预览图） |
 | 物料 | `docs/promo/dsh-blacksouls-promo.mp4`（2:04）+ `dsh-blacksouls-poster.png` |
 
 运行时状态落在 `state/`（`_state.json`、`_diag.log`、`_font.log`），**已被 gitignore，不要提交**。
@@ -51,8 +54,8 @@
 
 **手改这里：**
 
-- `tools/personas_src.json` — 49 张卡的全部文案。顶层是 `_meta` + 每个角色一个键。
-- `tools/faces_roster.json` — 头像名录（49 条）：`{sheet, cell, name, tier, note}`，`cell` 是 4×2 表情表的格号 0..7。
+- `tools/personas_src.json` — 50 张卡的全部文案。顶层是 `_meta` + 每个角色一个键。
+- `tools/faces_roster.json` — 头像名录（50 条）：`{sheet, cell, name, tier, note}`，`cell` 是 4×2 表情表的格号 0..7。
 - `tools/glossary.json` — 43 个世界观术语（`worldterms` 与 `keywords` 的词表来源之一）。
 - `tools/build_personas.py` / `build_faces.py` / `report_*.py` / `build_persona_viewer.py` — 生成器。
 - `tools/check_data.mjs` / `check.mjs` — 闸门。
@@ -140,7 +143,7 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 - `relations[].direction`：`oneway-out` / `oneway-in` / `both` / `none`；`evidence` 分级 `E1`~`E4`。
 - 每张卡有 `*Note` / `*Basis` 系列说明字段（`storyNote`、`coreNote`、`tabooNote`、`wantsBasis`…），**它们也是正文的一部分**，写错一样算造假。
 - `nameRule` 是新加的可选字段：只给「卡名与台词档写法不一致」的卡写（目前 2 张：伊迪斯（三女）、罗莉娜（长女）），渲染在别名下面一行。
-- `samples` 是手写的（49 张全部手写，`pick_samples` 的自动三段式从未执行过——那是个死分支）。
+- `samples` 是手写的（50 张全部手写，`pick_samples` 的自动三段式从未执行过——那是个死分支）。
 - 台词行号一律走 `tools/lines_core.py` 的 `rows(name)`，它是唯一真源。
 
 ---
@@ -170,20 +173,21 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 
 | 项 | 状态与说明 |
 |---|---|
-| **D：第 50 张卡（普利凯特·赤之偶像）** | **做到一半**（上一个会话在做这件事时被坏图砖掉）。已核清的事实见 §9.1；这是下一轮（第 203 轮）的主线 |
-| GitHub Release | 远端 tag **12 个**（`v5.51.0` … `v5.60.0`），网页 Release **只有 3 个**（`v5.51.0/1/2`）。缺 `v5.52.0`…`v5.60.0` 共 9 个。**不要再去网页一个个建**——token 能从 `git credential fill` 取，见 §10.1 |
+| ~~**D：第 50 张卡（普利凯特·赤之偶像）**~~ | **已完成（第 203 轮，5.61.0）**。实况见 §9.1；`DETAIL.md` 的「第 203 轮」写了取舍与变异验证 |
+| GitHub Release | 远端 tag **13 个**（`v5.51.0` … `v5.61.0`），网页 Release **只有 3 个**（`v5.51.0/1/2`）。缺 10 个。**不要再去网页一个个建**——token 能从 `git credential fill` 取，见 §10.1 |
 | 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
-| 选题池 | A（短引普查）、C（sources 同源与可达性）、B（引文代表性）、E（译名裁决）已分别在第 199/200/201/202 轮完成。新选题看 `docs/DETAIL.md` 每轮末尾的「这条门查不到什么」——那里列的才是当前没有任何断言在管的角落（第 202 轮留了 5 条） |
+| 选题池 | A（短引普查）、C（sources 同源与可达性）、B（引文代表性）、E（译名裁决）、D（第 50 张卡）已分别在第 199–203 轮完成。新选题看 `docs/DETAIL.md` 每轮末尾的「这条门查不到什么」——那里列的才是当前没有任何断言在管的角落（第 203 轮又留了 4 条） |
 
-### 9.1 D 的起点（已核实，接手直接用）
+### 9.1 D 的实况（第 203 轮已完成，这里是可复用的结论）
 
-| 需要的东西 | 现状 |
+| 项 | 实况 |
 |---|---|
-| 立绘 | `C:\Users\江帏楷\Desktop\明日方舟\BLACKSOULS-素材\03-Graphics\Graphics\Characters\プリケット.png`（384×256，28,915 B）与 `プリケット2.png`（384×256，1,963 B）——**两个都是坏 CRC**（stored `ae2afea4` / `aeb8538b`，正确应为 `ae426082`），用前先修（§14.3） |
-| 表情表 | `…\Graphics\Faces\` 下**没有** `プリケット` 表（`build_faces.py` 只吃 Faces 的 4×2 表情表，格号 0..7）→ 要么从 Characters 立绘里切脸，要么从别处补一张表；`tools/faces_roster.json` 里也还没有这一条 |
-| 台词 | 没有 `BLACKSOULS-台词\普利凯特.md`；但 `_其他角色.md` 里 **57 处**提到她（`旁白.md` 28 处）→ 按 §13 的「抽台词」流程立一份卡专属档（front matter `name/sheet/tags/lines` + 每条一行「短横线 + 反引号 tag + 正文」），同步进 `_index.json` |
-| 人设卡 | `tools/personas_src.json` 里还没有这个键 |
-| 闸门 | 有 **7 处断言把 49 写死**（`check_data.mjs:772 / 788 / 1770 / 2921 / 2954 / 3688 / 4314`），加第 50 张卡会让它们全红——这是预期行为，按新值一并改成 50 |
+| 表情表 | **有**：`BLACKSOULS-素材-修复\03-Graphics\Graphics\Faces\プリ.png`（384×192），8 格里**只有 cell 0 有内容**（粉长发、红裙、心形眼罩、黑蝴蝶结）。上一版 §9.1 写「没有表情表、要从立绘切」是错的——那张表一直存在，只是**被 `アリス・リデル` 的 `excludeNote` 当野兽杂兵排除了**（清单里写着 `プリ`），所以名录里没有。加卡时把 `プリ` 从 excludeNote 删掉 |
+| 立绘 | `Characters\プリケット.png`（384×256）是同一角色的 3 列×4 行走图，**用不上**；`プリケット2.png` 1,963 B |
+| 身份锚 | 她不是杂兵：`_其他角色.md` 里 199 句全是她的台词（`## プリ（プリ，199 句）`），含 6 句战斗 |
+| 台词 | 已立 `BLACKSOULS-台词\普利凯特.md`（199 句逐字、LF、`lines: 199`；`_其他角色.md` 1067–1268 已删，1223 → 1024 行） |
+| 人设卡 | `tools/personas_src.json` 已有 `普利凯特` 键（16 字段） |
+| 闸门 | 七处 `=== 49` 已改 50，另外第 190/195/197/198/200 轮的硬数字按实测一起改了（`bridge198` 2 → 1）。**没有新增断言**，仍 508 条 |
 
 ---
 
@@ -272,7 +276,7 @@ Get-NetTCPConnection -State Listen | ForEach-Object { $_.LocalPort } | Sort-Obje
 ## 13. 常用任务配方
 
 - **改某张卡的一段文案**：改 `tools/personas_src.json` → 六步 → 双 check → 预览 → 记 `DETAIL.md`。
-- **加一张卡**（D 就是这条）：底稿加键 → `tools/faces_roster.json` 加 `{sheet, cell, name, tier, note}` → `py -u tools/build_faces.py` 生成 `g0NN.png` 并登记进 `manifest.json`（`count` 加 1）→ 台词档 `BLACKSOULS-台词\<卡名>.md` + `_index.json` 条目 → 六步 → 双 check → **把 7 处 `=== 49` 改成 50** → `CHANGELOG` / `DETAIL` / 本文数字一起更新。
+- **加一张卡**（第 203 轮刚走过一遍，配方照这个来）：底稿加键 → `tools/faces_roster.json` 加 `{sheet, cell, name, tier, note}`（并检查别的条目的 `excludeNote` 有没有把它当杂兵排除）→ `py -u tools/build_faces.py` 生成 `g0NN.png` 并登记进 `manifest.json` → 台词档 `BLACKSOULS-台词\<卡名>.md` + `_index.json` 条目（**CRLF、末尾无换行**）+ 从 `_其他角色.md` 删掉原块并改它的 `lines` → 六步 → 双 check → **把写死的人口数全改**（`=== 49` 七处，另有第 190/195/197/198/200 轮的硬数字；`grep -n '49' tools/check_data.mjs` 一条条看）→ `CHANGELOG` / `DETAIL` / 本文 / `README` 数字一起更新。
 - **抽台词**：从 `_其他角色.md` / 对应 sheet 的段落里挑，按「短横线 + 反引号包裹的 tag + 正文」写成一行（tag 取 `剧情` 或 `战斗`）；front matter 的 `lines` 必须等于实际行数（有门在数）。
 - **改皮肤配色**：`client.js` 的 `SKINS` 表 → `bump` → 重载插件看效果。
 - **写新一轮 DETAIL**：追加 `## 第 N 轮：xxx` 小节，纯 LF；写清「改了什么 / 为什么 / 闸门怎么判 / 踩了什么坑 / 这条门查不到什么」。
@@ -306,6 +310,9 @@ node _diag\png_fix.cjs --check  '<某个 png>'             # 只报结论
 node _diag\png_fix.cjs --out    '<输出目录>' '<目录>'      # 批量复制并修（不动源）
 node _diag\png_fix.cjs --inplace '<某个 png>'            # 原地修，留 .bak
 ```
+
+> 就是这张 `Faces\プリ.png` 把上个会话砖掉的。它是**普利凯特的表情表**（8 格只有 cell 0 有内容），
+> 第 203 轮从修复镜像取同一张图、先 `--check`（bad 0）再 `read_image`，一次读完没有任何问题。
 
 3. 已经修好的整套镜像在 `C:\Users\江帏楷\Desktop\明日方舟\BLACKSOULS-素材-修复`
    （2185 文件 / 483 MB / 1618 修过 / 差异只落在最后 4 字节）。**优先从这里取图。**

@@ -42,7 +42,7 @@ def main():
         rows.setdefault(st, []).append((name, card, com))
     lines = ["# 社区侧材料对照表（四档）", ""]
     total = sum(len(v) for v in rows.values())
-    lines.append("49 张卡按「材料到哪一档」分成四组，共 **%d** 张。"
+    lines.append("50 张卡按「材料到哪一档」分成四组，共 **%d** 张。"
                  "每行末的「材料」是该档实际拿到的条目/视频数量；"
                  "「查过」是当时真跑过检索的标题（不是打算查的）。" % total)
     lines.append("")

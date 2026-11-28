@@ -26,7 +26,11 @@ for name, c in d.items():
 
 rows.sort(key=lambda r: (-r["score"], r["name"]))
 total = len(rows)
-med = rows[total // 2]["score"]
+# 第 203 轮：卡数从 49 变 50 后，「中位数」的两种取法第一次分歧——
+# 这份报表取降序第 total//2 个，check_data.mjs 取升序 scores[floor(len/2)]，
+# 奇数张时两者同值，偶数张时差一位（547 vs 553），第 143 轮闸门当场红。
+# 以闸门为准：改成升序 len//2，两边同一个数。
+med = sorted(r["score"] for r in rows)[total // 2]
 short = sorted([r for r in rows if r["lines"] < 20], key=lambda r: r["lines"])
 
 def table(rs):

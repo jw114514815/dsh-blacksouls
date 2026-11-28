@@ -66,7 +66,7 @@ def main():
     lines.append("# 关系图：谁被写得最多")
     lines.append("")
     lines.append(
-        "49 张卡一共写了 **%d** 条关系（每张卡至少写 1 条，出度不为 0 的有 %d 张）；"
+        "50 张卡一共写了 **%d** 条关系（每张卡至少写 1 条，出度不为 0 的有 %d 张）；"
         "被别的卡写到过的有 **%d** 张，另有 %d 张没有任何人回头写她。"
         % (edges, with_out, with_in, len(lonely))
     )

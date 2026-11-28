@@ -769,7 +769,7 @@ try {
   const h35 = readFileSync(join(PKG, 'docs', 'personas.html'), 'utf8')
   check('证据排序：有排序开关', h35.includes('data-sort="rank"') && h35.includes('function applySort'))
   const ranks = (h35.match(/class="card"[^>]*data-rank="(\d)"/g) || []).map((m) => Number(m.match(/data-rank="(\d)"/)[1]))
-  check('证据排序：每张卡都带 data-rank', ranks.length === 49, `cards=${ranks.length}`)
+  check('证据排序：每张卡都带 data-rank', ranks.length === 50, `cards=${ranks.length}`)
   check('证据排序：档位在 1..5 之间', ranks.every((n) => n >= 1 && n <= 5), `min=${Math.min(...ranks)} max=${Math.max(...ranks)}`)
   check('证据排序：最高档至少 4 张', ranks.filter((n) => n === 5).length >= 4, `r5=${ranks.filter((n) => n === 5).length}`)
   const cards35 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
@@ -785,7 +785,7 @@ try {
   const h34 = readFileSync(join(PKG, 'docs', 'personas.html'), 'utf8')
   check('原话筛选：有「按原话」这一排', h34.includes('data-quote="all"') && h34.includes('按原话'))
   const qCards = (h34.match(/class="card"[^>]*data-quote="(quoted|quoted-hidden|none)"/g) || []).length
-  check('原话筛选：每张卡都带 data-quote', qCards === 49, `cards=${qCards}`)
+  check('原话筛选：每张卡都带 data-quote', qCards === 50, `cards=${qCards}`)
   const cards34 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
   const withCtx = Object.values(cards34).filter((c) => (c.relations || []).some((r) => r.quote && (r.quoteBefore || r.quoteAfter))).length
   const withQuote = Object.values(cards34).filter((c) => (c.relations || []).some((r) => r.quote)).length
@@ -1767,7 +1767,7 @@ try {
       if (!String(url).startsWith('https://')) badSources += 1
     }
   }
-  check('人设卡 v3：49 张全在', names.length === 49, String(names.length))
+  check('人设卡 v3：50 张全在', names.length === 50, String(names.length))
   check('人设卡 v3：身份/来历/内核/口吻/称呼/禁区都在', missingField.length === 0, missingField.slice(0, 6).join(','))
   check('人设卡 v3：想要什么至少一条', !missingField.some((x) => x.endsWith(':wants')), '')
   check('人设卡 v3：台词样例至少两条', !missingField.some((x) => x.endsWith(':samples')), '')
@@ -2918,7 +2918,7 @@ for (const row of rows) {
     }
     const rowCount = (md.match(/^\| (?!角色|---)[^|]+\|/gm) || []).length;
     const heads = Object.keys(groups).map((k) => `${k} \u00b7 ${groups[k]} \u5f20`).filter((s2) => !md.includes(s2));
-    check('\u7b2c 135 \u8f6e\uff1a\u793e\u533a\u5bf9\u7167\u8868\u884c\u6570 = 49', rowCount === 49, `rows ${rowCount}`);
+    check('\u7b2c 135 \u8f6e\uff1a\u793e\u533a\u5bf9\u7167\u8868\u884c\u6570 = 50', rowCount === 50, `rows ${rowCount}`);
     check('\u7b2c 135 \u8f6e\uff1a\u56db\u6863\u5c0f\u8ba1\u4e0e\u6570\u636e\u4e00\u81f4', heads.length === 0, heads.join('; '));
     const banned = /\u8272\u60c5|\u505a\u7231|\u81ea\u6170|\u5c04\u4e86|\u6e7f\u4e86/;
     check('\u7b2c 135 \u8f6e\uff1a\u5bf9\u7167\u8868\u65e0\u4e0d\u5b9c\u5c55\u793a\u7528\u8bcd', !banned.test(md), '');
@@ -2951,7 +2951,7 @@ for (const row of rows) {
   const p = join(PKG, 'docs', 'persona_index.md');
   const md = readFileSync(p, 'utf8');
   const dataRows = (md.match(/^\| \*\*[^|]+\*\* \|.*$/gm) || []);
-  check('第 139 轮：索引页 49 行', dataRows.length === 49, `${dataRows.length} 行`);
+  check('第 139 轮：索引页 50 行', dataRows.length === 50, `${dataRows.length} 行`);
   const tier = {};
   for (const md2 of dataRows) {
     const cols = md2.split('|');
@@ -3685,7 +3685,7 @@ try {
     }
   }
   check('第 185 轮：confidenceWhy 的数字必须由产物现算得出（台词原句/出处/关系引文三项分开）',
-    tot185 === 49 && badWhy185.length === 0,
+    tot185 === 50 && badWhy185.length === 0,
     `${tot185} 张 / 不符 ${badWhy185.length} 条 | ` + badWhy185.slice(0, 3).join(' | '))
   // 「low 必须有 sampleNote」已由三条老闸守着（low 置信度角色有标注理由 /
   // 低置信度的卡样例不超过 2 条且写清推定 / 语料稀薄的卡都写了推定说明），不再重复。
@@ -3851,7 +3851,7 @@ try {
   const q190 = (html190.match(/<span class="q" /g) || []).length
   const qLi = (html190.match(/<span class="q" [^>]*>\u539f\u6587<\/span>[^<]{12,}/g) || []).length
   check('\u7b2c 190 \u8f6e\uff1a\u7167\u6284\u7e41\u4f53\u539f\u6587\u7684\u793e\u533a\u6761\u76ee\u8981\u6302\u300c\u539f\u6587\u300d\u5c0f\u6807',
-    q190 === 87 && qLi === q190,
+    q190 === 92 && qLi === q190,
     `\u5171 ${q190} \u5904\u539f\u6587\u6807 / \u5176\u4e2d ${qLi} \u5904\u540e\u9762\u8ddf\u7740\u4e00\u6574\u53e5`)
 } catch (error) {
   check('\u7b2c 190 \u8f6e\u95f8', false, String(error && error.message))
@@ -4084,8 +4084,8 @@ try {
     check('第 195 轮：挂「原文」标的条目能在 rekowiki 语料里逐字找到',
       bad195b.length === 0 && quoted195 >= 85,
       `原文条 ${quoted195} 条 / 对不上 ${bad195b.length} 条${bad195b.length ? ' · ' + bad195b.slice(0, 3).join(' · ') : ''}`)
-    check('第 195 轮：「原文」标记与条目数一一对应（原文 87 + 归纳 69 = 156）',
-      bad195c.length === 0 && quoted195 === 87 && prose195 === 69,
+    check('第 195 轮：「原文」标记与条目数一一对应（原文 92 + 归纳 70 = 162）',
+      bad195c.length === 0 && quoted195 === 92 && prose195 === 70,
       bad195c.length ? bad195c.slice(0, 3).join(' · ') : `原文 ${quoted195} + 归纳 ${prose195} = ${quoted195 + prose195} 条`)
     let srcTrad195 = 0
     const walk195 = (node) => {
@@ -4097,8 +4097,8 @@ try {
     // 第 197 轮：底稿 1581→1582（给海因补的 rekowiki 标题里有一个「話」），索引 1385→1526
     // 是因为 40 条手写条目标题第一次真正进了产物（原先 checkedTitles 是 checked 的副本，
     // 这些标题被生成器丢掉）。两处都还是「原文/标题」，没有一个字被转成简体。
-    check('第 195 轮：繁体字总数锁定（底稿 1582 / 索引 1526）——原文一个字都没转',
-      srcTrad195 === 1582 && idxTrad195 === 1526,
+    check('第 195 轮：繁体字总数锁定（底稿 1641 / 索引 1584）——原文一个字都没转',
+      srcTrad195 === 1641 && idxTrad195 === 1584,
       `底稿 ${srcTrad195} / 索引 ${idxTrad195}`)
   } catch (error) {
     check('第 195 轮闸', false, String(error && error.message))
@@ -4181,7 +4181,7 @@ try {
 //     没进产物，页面上「查过：」显示的是站点名。第 197 轮把两栏拆开，这条门守住拆分。
 // 二、挂（rekowiki）的标题必须与那条 URL 的 slug 逐字相等（30 张卡共用一页 + 海因那页）。
 // 三、（2DFan）／（cvNNN）／（BVxxx）／（opusNNN）必须对到对应站点的那条链接，反过来也要有。
-// 四、来源链接集合锁定：69 条、去重 33、11 个域名。加链接就得改这里的数，改动要留痕。
+// 四、来源链接集合锁定：70 条、去重 33、11 个域名。加链接就得改这里的数，改动要留痕。
 try {
   const idx197 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
   const TAG197 = /（rekowiki）|（2DFan）|（cv\d+）|（BV[0-9A-Za-z]+）|（opus\d+）/
@@ -4251,15 +4251,15 @@ try {
   }
   const urlUniq197 = new Set(urlRows197).size
   check('第 197 轮：checkedTitles 里只有标题，没有站点名与说明句',
-    bad197a.length === 0 && ct197 === 189 && tag197 === 42,
+    bad197a.length === 0 && ct197 === 193 && tag197 === 43,
     bad197a.length ? bad197a.slice(0, 3).join(' · ') : `标题 ${ct197} 条 / 带来源标记 ${tag197} 条`)
   check('第 197 轮：rekowiki 标记的标题与链接 slug 逐字相等',
-    bad197b.length === 0 && reko197 === 31,
+    bad197b.length === 0 && reko197 === 32,
     bad197b.length ? bad197b.slice(0, 2).join(' ; ') : `rekowiki 标题 ${reko197} 条`)
   check('第 197 轮：2DFan / cv / BV / opus 标记都能对到对应站点的那条链接',
     bad197c.length === 0, `不符 ${bad197c.length} 条 | ${bad197c.slice(0, 3).join(' ; ')}`)
-  check('第 197 轮：来源链接集合锁定（69 条 / 去重 33 / 11 个域名）',
-    bad197d.length === 0 && urlRows197.length === 69 && urlUniq197 === 33 && host197.size === 11,
+  check('第 197 轮：来源链接集合锁定（70 条 / 去重 33 / 11 个域名）',
+    bad197d.length === 0 && urlRows197.length === 70 && urlUniq197 === 33 && host197.size === 11,
     `链接 ${urlRows197.length} 条 / 去重 ${urlUniq197} / 域名 ${host197.size} | ${bad197d.slice(0, 2).join(' ; ')}`)
 } catch (error) {
   check('第 197 轮闸', false, String(error && error.message))
@@ -4310,8 +4310,8 @@ try {
 
   const sheets198 = Object.entries(cards198).filter(([n]) => n !== '_meta').map(([, c]) => nm198(c.sheet))
   const dupSheet198 = sheets198.length - new Set(sheets198).size
-  check('第 198 轮：sheet（游戏内日文名）49 张各不同',
-    dupSheet198 === 0 && sheets198.length === 49 && sheets198.every((s) => s),
+  check('第 198 轮：sheet（游戏内日文名）50 张各不同',
+    dupSheet198 === 0 && sheets198.length === 50 && sheets198.every((s) => s),
     `${sheets198.length} 张 / 重复 ${dupSheet198}`)
 
   // 别名里不许藏另一张卡的键名：称呼词表是按子串数进关系的，藏一个别卡的名字，
@@ -4339,10 +4339,11 @@ try {
     bad198d.length === 0 && cross198 >= 30,
     `别名 ${cross198} 条 / 越界 ${bad198d.length} 条 | ${bad198d.slice(0, 3).join(' ; ')}`)
 
-  // rekowiki 语料的键就是卡名，只有两处例外：心脏女王在 harvest_reko.py 里写的是
-  // 「罗莉娜」（wiki 标题却是「心臟女王羅麗娜」），以及「普利凯特」在 49 张卡里没有对应角色。
-  // 这两处与 tools/build_personas.py 的 REKO_KEY_198 是同一张表，改一边就得改另一边。
-  const REKO_BRIDGE198 = { '罗莉娜': '罗丽娜', '普利凯特': '' }
+  // rekowiki 语料的键就是卡名，只有一处例外：心脏女王在 harvest_reko.py 里写的是
+  // 「罗莉娜」（wiki 标题却是「心臟女王羅麗娜」）。
+  // 「普利凯特」第 203 轮起有了自己的卡（第 50 张），键名与卡名正好相等，不再需要桥表条目。
+  // 这张表与 tools/build_personas.py 的 REKO_KEY_198 是同一张表，改一边就得改另一边。
+  const REKO_BRIDGE198 = { '罗莉娜': '罗丽娜' }
   let key198 = 0
   let bridge198 = 0
   const bad198c = []
@@ -4362,7 +4363,7 @@ try {
     bridge198 += 1
   }
   check('第 198 轮：rekowiki 语料的键都对得上卡名或登记在桥表里',
-    bad198c.length === 0 && key198 === 32 && bridge198 === 2,
+    bad198c.length === 0 && key198 === 32 && bridge198 === 1,
     `语料键 ${key198} 个 / 桥 ${bridge198} 个 | ${bad198c.slice(0, 3).join(' ; ')}`)
 } catch (error) {
   check('第 198 轮闸', false, String(error && error.message))
@@ -4425,7 +4426,7 @@ try {
 // 这一轮管另一半：引用的每个链接，其站点必须在「查过」里留过痕迹
 // （checked 里的站点名，或 checkedTitles 里的带标记标题）——否则我们引了一个
 // 从未声明查过的地方。另外：rekowiki / 2DFan / bilibili 这三站有条目标题机制，
-// 引了就必须记标题（实测 31 / 5 / 5 张全对得上）；moegirl / erogewiki / 贴吧 / 百科 / steam
+// 引了就必须记标题（实测 32 / 5 / 5 张全对得上）；moegirl / erogewiki / 贴吧 / 百科 / steam
 // 只记站点与链接（有的页面根本没有条目名，只有帖子 id），登记在白名单里。
 try {
   const DOM2SITE200 = {
@@ -4496,10 +4497,10 @@ try {
     if (!Object.keys(ALIAS200).includes(site)) bad200c.push(site + ' 不在站点白名单里')
   }
   check('第 200 轮：sources 里引的站，都能在「查过」里找到痕迹',
-    bad200a.length === 0 && nCards200 === 44,
+    bad200a.length === 0 && nCards200 === 45,
     `有 sources 的卡 ${nCards200} 张 / 缺痕迹 ${bad200a.length} 处 | ${bad200a.slice(0, 3).join(' ; ')}`)
   check('第 200 轮：有 rekowiki / 2DFan / bilibili 链接的卡，都记了该站条目标题',
-    bad200b.length === 0 && reko200 === 31 && df200 === 5 && bili200 === 5,
+    bad200b.length === 0 && reko200 === 32 && df200 === 5 && bili200 === 5,
     `rekowiki ${reko200} / 2DFan ${df200} / bilibili ${bili200} | ${bad200b.slice(0, 3).join(' ; ')}`)
   check('第 200 轮：来源域名只有这 11 个',
     bad200c.length === 0 && doms200.size === 11,

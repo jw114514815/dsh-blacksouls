@@ -1,6 +1,6 @@
 {
  "version": 2,
- "count": 49,
+ "count": 50,
  "portraits": [
   {
    "id": "g001",
@@ -393,6 +393,14 @@
    "sheet": "蛇神",
    "cell": 0,
    "note": ""
+  },
+  {
+   "id": "g050",
+   "name": "普利凯特",
+   "tier": "main",
+   "sheet": "プリ",
+   "cell": 0,
+   "note": "赤之偶像；表名 プリ（非杂兵），8 格里只有 cell 0 有脸"
   }
  ]
 }

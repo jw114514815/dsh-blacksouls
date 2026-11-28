@@ -1,5 +1,5 @@
-﻿# -*- coding: utf-8 -*-
-"""索引页：一屏看完 49 张卡各自的定位、材料档、台词量与关系数。"""
+# -*- coding: utf-8 -*-
+"""索引页：一屏看完 50 张卡各自的定位、材料档、台词量与关系数。"""
 import io, json, os, sys
 sys.stdout.reconfigure(encoding="utf-8")
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,7 +64,7 @@ for name, c in cards.items():
 
 rowsdata.sort(key=lambda r: (-r["lines"], r["name"]))
 out = ["# 人设卡索引", "",
-       "49 张卡一屏看完：台词量、材料档、关系数，以及一句能立刻认出是谁的原话。按台词量降序。", "",
+       "50 张卡一屏看完：台词量、材料档、关系数，以及一句能立刻认出是谁的原话。按台词量降序。", "",
        "| 角色 | 称号 | 一句话 | 材料 | 可用行 | 关系 | 一句原话 |",
        "|---|---|---|---|---|---|---|"]
 for r in rowsdata:
