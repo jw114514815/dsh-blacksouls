@@ -136,7 +136,7 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 | 项 | 说明 |
 |---|---|
 | 第 195–198 轮 | 原定排期里剩下的四项：繁体 311 字收口（需要一张 opencc 级对照表，独立一轮）/ `relations` 的 `direction`·`agreeKind`·`quoteLine` 与 `tieAlignment` 交叉核 / `checkedTitles` 与 sources URL 抽查 / `title`·`aliases` 撞名全库扫描。（第 194 轮 `storyBasisNote` 已完成） |
-| GitHub Release | tag `v5.52.0` 见第 10 节流程，网页上的 Release 还没建：`https://github.com/jw114514815/dsh-blacksouls/releases/new` |
+| GitHub Release | 本地 tag `v5.52.0` 已打，**push 没成功**（`Recv failure: Connection was reset`，本机到 GitHub 不通，需换网络重试 `git push origin main` 与 `git push origin v5.52.0`）；网页上的 Release 还没建：`https://github.com/jw114514815/dsh-blacksouls/releases/new` |
 | 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
 | 4 字以下的引文 | 第 194 轮的门跳过「爱丽丝」「一起」这类短引（会撞遮蔽行），story 里还有多少条短引没被核过，没数 |
 
