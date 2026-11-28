@@ -2039,6 +2039,15 @@ def main():
             for _t in ("BLACK SOULS", "BLACK SOULS II", "%s(BLACK SOULS)" % name):
                 if _t not in _checked:
                     _checked.append(_t)
+            # 第 197 轮：checkedTitles 原来是 list(_checked)，于是这一栏里 82 条「标题」其实是
+            # 站点名与说明句（rekowiki / 百度贴吧 / 已剔除成年向原文段…），而底稿里手写的
+            # 39 条带来源标记的条目标题（…（rekowiki）／…（2DFan）／…（cvNNN））一条都没进
+            # 产物 —— 页面上「查过：」显示的是站点名，不是条目名。改成只由底稿的
+            # community.checkedTitles 加三条固定标题组成；站点名与说明句留在 checked 里。
+            _titles = [str(x) for x in (community.get("checkedTitles") or []) if str(x).strip()]
+            for _t in ("BLACK SOULS", "BLACK SOULS II", "%s(BLACK SOULS)" % name):
+                if _t not in _titles:
+                    _titles.append(_t)
             index[name]["community"] = {
                 "summary": _summary,
                 "notes": [str(x) for x in (community.get("notes") or []) if str(x).strip()],
@@ -2048,7 +2057,7 @@ def main():
                 # 这些条目都是词条原文，逐字可核，但答的不是「社区怎么评价她」。
                 "mechanics": [str(x) for x in (community.get("mechanics") or []) if str(x).strip()],
                 "checked": _checked,
-                "checkedTitles": list(_checked),
+                "checkedTitles": _titles,
                 "basis": _basis,
                 "sources": srcs,
                 "videos": ([video_index()[name]] if name in video_index() else []),

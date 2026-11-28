@@ -14566,3 +14566,168 @@ if (Number(w.mine) !== Number((r.coBoth || {}).mine || 0)) bad126.push(...)
 6. **`onewayWhy` 的措辞**：数字对了，但「对方卡里有这条，但方向相反」这句是否适用于每一条，门只按 `mirrorEntry` 布尔值判。
 
 当前场景：`check_data 490 / check.mjs 879 / live 5.54.0 / fields 55 (required 26, optional 29) / bytes 8765`。
+
+## 第 197 轮：「查过哪些标题」这一栏，49 张卡里填的都是站点名
+
+第 190 轮给社区侧挂了「原文」小标，第 195 轮又把「原文 / 归纳」按语料判清了，但这两轮都绕开了同一块地方：
+`community.checkedTitles` —— 卡片底部那行「依据：… · 查过：…」的后半句。它在 `tools/personas_src.json`
+里有 50 处（49 张卡 + `_meta`），而 `tools/check_data.mjs` 里 **0 处**引用。没有闸门的字段，通常都烂在里面了。
+
+### 一、这一栏本来说的是什么
+
+`checkedTitles` 的本意是「为了这张卡，查过哪些条目标题」。底稿里的形态是三条固定项加一条可选的来源标记：
+
+```
+"checkedTitles": [
+  "BLACK SOULS",
+  "BLACK SOULS II",
+  "卡纳奇(BLACK SOULS)",
+  "BLACKSOULSⅡ-愛しき貴方へ贈る不思議の国-（rekowiki）"
+]
+```
+
+固定三条是：两款游戏名，加一条「卡名(BLACK SOULS)」的消歧义条目（在萌娘百科上，角色条目通常这么排）。
+第四条是真正查到的那一条：带 `（rekowiki）`／`（2DFan）`／`（cvNNN）` 标记，指向 `sources` 里的某条链接。
+底稿里这样的带标记条目一共 39 条：rekowiki 30 条、2DFan 5 条、bilibili 的 cv 文章 4 条，分布在 37 张卡上
+（巴纳伊有两条 cv，渡渡有一条 rekowiki 加一条 cv）。
+
+### 二、缺陷一：这一栏是 `checked` 的逐字副本
+
+`tools/build_personas.py` 里原来是这么写的：
+
+```python
+_checked = [str(x) for x in (community.get("checked") or []) if str(x).strip()]
+for _t in ("BLACK SOULS", "BLACK SOULS II", "%s(BLACK SOULS)" % name):
+    if _t not in _checked:
+        _checked.append(_t)
+...
+"checked": _checked,
+"checkedTitles": list(_checked),     # ← 同一份列表，抄了一遍
+```
+
+`checked` 记的是「查过哪些站」，底稿里长这样：`["rekowiki", "BLACK SOULS", "BLACK SOULS II", "卡纳奇(BLACK SOULS)"]`，
+另有卡写 `["moegirl（含「名字(BLACK SOULS)」变体）", "百度贴吧", "百度百科"]`。站点名、标题、说明句混在一个数组里。
+把这份列表整份抄给 `checkedTitles`，结果是产物里 **49 张卡 `checked === checkedTitles` 全部相等**，而这一栏里
+**82 条条目根本不是标题**：
+
+| 条目 | 条数 | 是什么 |
+| --- | --- | --- |
+| `rekowiki` | 21 | 站点名 |
+| `moegirl（含「名字(BLACK SOULS)」变体）` | 19 | 站点名 + 我们的写法说明 |
+| `百度贴吧` | 19 | 站点名 |
+| `百度百科` | 19 | 站点名 |
+| `moegirl` | 1 | 站点名（山眠（二）） |
+| `已剔除成年向原文段` | 1 | 一句处理说明（赫伊尔） |
+| `山眠` / `山眠（二）` | 2 | 两个裸卡名（山眠（二）） |
+
+### 三、缺陷二：手写的 39 条条目标题，一条都没进产物
+
+反过来更糟：底稿里那 39 条带标记的条目标题，生成器**从来没读过**（它只读 `checked`），而 `checked` 里没有这些标题
+——两边的差集正好是 39 条，一条不多一条不少。于是页面上「查过：」那一行的前四条显示成：
+
+```
+依据：词条、流程 · 查过：moegirl（含「名字(BLACK SOULS)」变体）、百度贴吧、百度百科、BLACK SOULS
+```
+
+真实查过的 rekowiki 条目标题（`BLACKSOULSⅡ-愛しき貴方へ贈る不思議の国-（rekowiki）`）就在底稿里躺着，页面上一次都没出现过。
+
+### 四、缺陷三：两条 bilibili 链接根本没有标题记录
+
+顺着「标题必须对得到链接」往下核，发现两条链接在 `checkedTitles` 里没有任何对应条目：
+
+| 卡 | 链接 | 补上的标题 | 标题从哪来 |
+| --- | --- | --- | --- |
+| 柴郡猫 | `https://www.bilibili.com/video/BV1MRXGBUEto/` | 黛娜仍做着他所心爱的少女的梦-柴郡猫个人剧情剪辑【black souls2】（BV1MRXGBUEto） | `api.bilibili.com/x/web-interface/view?bvid=BV1MRXGBUEto` 的 `data.title`（页面本身要过验证码，API 不用） |
+| 梅贝尔 | `https://m.bilibili.com/opus/1156648827607842839` | BSII人物志——梅贝尔（opus1156648827607842839） | `api.bilibili.com/x/polymer/web-dynamic/v1/opus/detail?id=…` 的 `item.basic.title`（去掉「 - 哔哩哔哩」后缀） |
+
+两条都是照抄站点给的标题，没有改写。至此 6 条 bilibili 链接（4 条 cv 文章 + 1 条视频 + 1 条 opus）都能对到一条标题。
+
+### 五、缺陷四：海因缺一条 rekowiki 标题，`_meta` 里存着模板残留
+
+海因的 `sources` 里有 `https://rekowiki.org/wiki/BLACKSOULS-黒の童話と五魔姫-`（slug 解码后与写入的标题逐字相等），
+`tools/_reko_sections.json` 里也有他的条目（`海因／ハイン`，6 行，首行「黑之裁判的四刻魔之一，黑之審判者。」），
+但 `checkedTitles` 只有三条固定项。他的 `checked` 是 `["rekowiki", "BLACK SOULS", "BLACK SOULS II", "海因(BLACK SOULS)"]`
+——站点名进了数组，条目名没进，正是这次拆两栏第一次撞上的地方（字符串替换断言 count==2 失败，整批中止，一个字节都没写盘）。
+补上 `BLACKSOULS-黒の童話と五魔姫-（rekowiki）` 之后，31 条 rekowiki 标题与 31 条 rekowiki 链接一一对上。
+
+`_meta/community/checkedTitles` 里则存着 `"_meta(BLACK SOULS)"` ——生成器把卡名套进「卡名(BLACK SOULS)」模板时，
+`_meta` 也被当成一张卡处理过。`_meta` 不进产物，这条是死数据，删掉。
+
+### 六、改动
+
+- `tools/build_personas.py`：`checkedTitles` 改为只由底稿 `community.checkedTitles` 加三条固定标题组成；
+  `checked` 保持原样（站点名、说明句留在里面）。两栏从此各有各的意思。
+- `tools/personas_src.json`：海因 +1 条 rekowiki 标题；柴郡猫 +1 条 BV 标题；梅贝尔 +1 条 opus 标题；`_meta` 删掉模板残留。
+- 产物：`checkedTitles` 共 **189 条**（49×3 = 147 条固定 + 42 条带标记），`checked === checkedTitles` 从 49 张降到 **6 张**
+  （这 6 张的 `checked` 恰好也只记了标题）。
+- 第 195 轮的繁体常数跟着动：底稿 1581 → **1582**（海因标题里的「話」），索引 1385 → **1526**。
+  索引那一截涨的是 40 条手写条目标题第一次进产物带来的字；它们全都属于「原文 / 标题」类，与第 195 轮「原文一个字都不转」的决定一致。
+
+### 七、四条闸门
+
+| 门 | 判据 | 棘轮 |
+| --- | --- | --- |
+| checkedTitles 里只有标题，没有站点名与说明句 | 每条必须是 `BLACK SOULS`／`BLACK SOULS II`／`卡名(BLACK SOULS)`／带六种来源标记之一；每卡必含固定三条；卡内不许重复 | 189 条、带标记 42 条 |
+| rekowiki 标记的标题与链接 slug 逐字相等 | 标题去掉 `（rekowiki）` 后必须等于某条 rekowiki.org 链接的 slug；反过来每条 rekowiki 链接都要有标题 | 31 条 |
+| 2DFan / cv / BV / opus 标记都能对到对应站点的那条链接 | 带标记的标题要对到 `2dfan.com` 或含该 cv／BV／opus 号的 bilibili 链接；反过来每条 bilibili 链接都要有标题 | 双向 |
+| 来源链接集合锁定 | 69 条、去重 33、11 个域名 | 全等 |
+
+### 八、变异原文
+
+四个变异打在产物上，跑完还原（`state/_r197_mut.py`）：
+
+```
+M1 卡纳奇加百度贴吧
+✗ check_data: 493 passed, 1 failed
+✗ 第 197 轮：checkedTitles 里只有标题，没有站点名与说明句  → 卡纳奇:不是标题「百度贴吧」
+
+M2 卡纳奇 reko 标题愛→爱
+✗ check_data: 492 passed, 2 failed
+✗ 第 195 轮：繁体字总数锁定（底稿 1582 / 索引 1526）——原文一个字都没转  → 底稿 1582 / 索引 1525
+✗ 第 197 轮：rekowiki 标记的标题与链接 slug 逐字相等  → 卡纳奇:标题「BLACKSOULSⅡ-爱しき貴方へ贈る不思議の国-」不在 BLACKSOULSⅡ-愛しき貴方へ贈る不思議の国- 里 ; 卡纳奇:链接 slug「BLACKSOULSⅡ-愛しき貴方へ贈る不思議の国-」没有对应标题
+
+M3 兰洁莉娜 cv 号改一位
+✗ check_data: 493 passed, 1 failed
+✗ 第 197 轮：2DFan / cv / BV / opus 标记都能对到对应站点的那条链接  → 不符 2 条 | 兰洁莉娜:标题「BLACK SOULS 2 dlc3 剧情敌人全面攻略（含冬之钟 H结局 等）（cv51745284）」没有对应链接 ; 兰洁莉娜:链接 https://www.bilibili.com/read/cv51745283 没有对应标题
+
+M4 重复一条链接
+✗ check_data: 493 passed, 1 failed
+✗ 第 197 轮：来源链接集合锁定（69 条 / 去重 33 / 11 个域名）  → 链接 70 条 / 去重 33 / 域名 11
+
+还原后 ✓ check_data: 494 passed, 0 failed
+```
+
+M2 顺带把第 195 轮那条繁体锁也撞响了：改一个字，索引侧 1526 → 1525。两道门互相兜住同一个事实。
+
+### 九、链接直连抽查（不进闸门）
+
+11 个域名各取一条代表，本机 TLS 1.2 GET，30 秒超时：
+
+| 域名 | 结果 | 代表卡 |
+| --- | --- | --- |
+| rekowiki.org | 200（214,730 字节） | 妹妹爱丽丝 |
+| zh.moegirl.org.cn | 200（128,107） | 希夏 |
+| www.bilibili.com | 200（507,922） | 柴郡猫 |
+| m.bilibili.com | 200（60,347） | 梅贝尔 |
+| baike.baidu.com | 403 | 爱丽丝·利德尔 |
+| tieba.baidu.com | 403 | 爱丽丝·利德尔 |
+| moegirl.icu | 连接被关闭 | 玛丽·安 |
+| moegirl.uk | 连接被关闭 | 罗丽娜 |
+| erogewiki.org | 未能创建 SSL/TLS 安全通道 | 哈塔 |
+| steamcommunity.com | 连不上 | 小红帽 |
+| www.2dfan.com | 连不上 | 古兰·吉涅尔 |
+
+403 是反爬，不是 404——说明链接在服务端存在，只是不给脚本看。后四行是本机网络状况（握手失败 / 连不通），
+**不能当成链接失效的证据**。这正是不把网络检查写进闸门的原因：同一份数据换台机器跑就会变红。
+
+### 十、这条门查不到什么
+
+1. **链接是否还有效**：只核「标题与链接字符串对得上」，不核链接能不能打开（见第九节）。
+2. **「查过」是否真查过**：标题与链接互相对应，不代表当初真的读过那一页。
+3. **条目标题与卡是不是同一节**：rekowiki 那 30 张卡共用同一个词条页，标题相同不代表读的是各自的角色小节（`section` 字段才是小节名，它不进产物）。
+4. **站点级来源的条目名**：moegirl、贴吧、百科、erogewiki、steam 这些来源在 `checked` 里只有站点名，从来没有条目名可核。
+5. **`checked` 与 `sources` 是否同源**：`checked` 写「查过 rekowiki」，`sources` 却可能只有 opus（梅贝尔就是这样），门不核这种不对称。
+6. **消歧义基名与 `title` 的关系**：`罗丽娜`（心脏女王，语料键却是 `罗莉娜`）与 `罗莉娜（长女）`（title「长女」，identity 自称「与心脏女王同名不同位」）用字不同却互称同名——留给第 198 轮撞名扫描。
+7. **页面只显示前四条**：`tools/build_persona_viewer.py:1116` 用 `[:4]`，巴纳伊与渡渡的第 5 条标题在页面上看不到（数据里有，`index.json` 与闸门都看得到）。
+
+当前场景：`check_data 494 / check.mjs 883 / live 5.55.0 / fields 55 (required 26, optional 29) / bytes 8765`。

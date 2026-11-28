@@ -84,7 +84,7 @@ const FONT_CANDIDATES = [
 const MAX_FONT_BYTES = 40 * 1024 * 1024
 
 /** 当前版本，同步给设置路由（Client 用它判断 Host 有没有跟上）。 */
-const VERSION = '5.54.0'
+const VERSION = '5.55.0'
 
 /** 端口协议版本：加字段不涨，改语义才涨。 */
 const API_VERSION = 1

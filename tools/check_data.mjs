@@ -4073,8 +4073,11 @@ try {
       if (typeof node === 'string') srcTrad195 += t195(node)
     }
     walk195(JSON.parse(readFileSync(join(PKG, 'tools', 'personas_src.json'), 'utf8')))
-    check('第 195 轮：繁体字总数锁定（底稿 1581 / 索引 1385）——原文一个字都没转',
-      srcTrad195 === 1581 && idxTrad195 === 1385,
+    // 第 197 轮：底稿 1581→1582（给海因补的 rekowiki 标题里有一个「話」），索引 1385→1526
+    // 是因为 40 条手写条目标题第一次真正进了产物（原先 checkedTitles 是 checked 的副本，
+    // 这些标题被生成器丢掉）。两处都还是「原文/标题」，没有一个字被转成简体。
+    check('第 195 轮：繁体字总数锁定（底稿 1582 / 索引 1526）——原文一个字都没转',
+      srcTrad195 === 1582 && idxTrad195 === 1526,
       `底稿 ${srcTrad195} / 索引 ${idxTrad195}`)
   } catch (error) {
     check('第 195 轮闸', false, String(error && error.message))
@@ -4148,6 +4151,97 @@ try {
     bad196d.length === 0, `不符 ${bad196d.length} 条 | ${bad196d.slice(0, 3).join(' ; ')}`)
 } catch (error) {
   check('第 196 轮闸', false, String(error && error.message))
+}
+
+// ── 第 197 轮：checkedTitles 与 sources 互相对得上 ──
+// 一、checkedTitles 只许放标题：两条游戏名、本卡消歧义条目、或带来源标记的条目标题。
+//     这一栏原来是 checked 的逐字副本 —— 49 张卡两栏完全相等，82 条「标题」其实是站点名与
+//     说明句（rekowiki／百度贴吧／已剔除成年向原文段…），而底稿手写的 42 条条目标题一条都
+//     没进产物，页面上「查过：」显示的是站点名。第 197 轮把两栏拆开，这条门守住拆分。
+// 二、挂（rekowiki）的标题必须与那条 URL 的 slug 逐字相等（30 张卡共用一页 + 海因那页）。
+// 三、（2DFan）／（cvNNN）／（BVxxx）／（opusNNN）必须对到对应站点的那条链接，反过来也要有。
+// 四、来源链接集合锁定：69 条、去重 33、11 个域名。加链接就得改这里的数，改动要留痕。
+try {
+  const idx197 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const TAG197 = /（rekowiki）|（2DFan）|（cv\d+）|（BV[0-9A-Za-z]+）|（opus\d+）/
+  const isTitle197 = (t) => (t === 'BLACK SOULS' || t === 'BLACK SOULS II'
+    || /\(BLACK SOULS\)$/.test(t) || TAG197.test(t))
+  const bad197a = []
+  const bad197b = []
+  const bad197c = []
+  const bad197d = []
+  let ct197 = 0
+  let tag197 = 0
+  let reko197 = 0
+  const urlRows197 = []
+  const host197 = new Set()
+  const slugOf = (u) => { try { return decodeURIComponent(String(u).split('/').pop()) } catch (e) { return '' } }
+  for (const [name, p] of Object.entries(idx197)) {
+    if (!p || typeof p !== 'object') continue
+    const com = p.community || {}
+    const titles = (com.checkedTitles || []).map((x) => String(x))
+    const seen = new Set()
+    for (const t of titles) {
+      ct197 += 1
+      if (!isTitle197(t)) bad197a.push(`${name}:不是标题「${t}」`)
+      if (seen.has(t)) bad197a.push(`${name}:重复「${t}」`)
+      seen.add(t)
+      if (TAG197.test(t)) tag197 += 1
+    }
+    for (const must of ['BLACK SOULS', 'BLACK SOULS II', `${name}(BLACK SOULS)`]) {
+      if (!seen.has(must)) bad197a.push(`${name}:缺「${must}」`)
+    }
+    const srcs197 = (com.sources || []).map((x) => String(x)).filter((x) => /^https:\/\//.test(x))
+    for (const u of srcs197) {
+      urlRows197.push(u)
+      try { host197.add(new URL(u).hostname) } catch (e) { bad197d.push(`${name}:解析不了 ${u}`) }
+    }
+    // rekowiki：标记的标题主体 == 某条 rekowiki URL 的 slug；反过来每条 rekowiki URL 都要有标题
+    const rekoUrls = srcs197.filter((u) => /rekowiki\.org\//.test(u))
+    const rekoTitles = titles.filter((t) => t.includes('（rekowiki）')).map((t) => t.replace('（rekowiki）', ''))
+    reko197 += rekoTitles.length
+    const rekoSlugs = rekoUrls.map(slugOf)
+    for (const base of rekoTitles) {
+      if (!rekoSlugs.includes(base)) bad197b.push(`${name}:标题「${base}」不在 ${rekoSlugs.join(' / ') || '（无链接）'} 里`)
+    }
+    for (const s of rekoSlugs) {
+      if (!rekoTitles.includes(s)) bad197b.push(`${name}:链接 slug「${s}」没有对应标题`)
+    }
+    // 2DFan / cv / BV / opus：带标记的标题必须对到对应站点的那条链接
+    for (const t of titles) {
+      const m197 = t.match(/（(2DFan|cv\d+|BV[0-9A-Za-z]+|opus\d+)）$/)
+      if (!m197) continue
+      const mark = m197[1]
+      const hostPat = mark === '2DFan' ? /2dfan\.com\// : /bilibili\.com\//
+      const id = /^cv\d+$/.test(mark) ? mark.slice(2)
+        : /^opus\d+$/.test(mark) ? mark.slice(4) : mark
+      if (!srcs197.some((u) => hostPat.test(u) && (mark === '2DFan' || u.includes(id)))) {
+        bad197c.push(`${name}:标题「${t}」没有对应链接`)
+      }
+    }
+    // 反过来：bilibili 的每条链接都要有一条带标记的标题（cv / BV / opus 之一）
+    for (const u of srcs197.filter((x) => /bilibili\.com\//.test(x))) {
+      const id = (u.match(/\/cv(\d+)/) || u.match(/\/(BV[0-9A-Za-z]+)/) || u.match(/\/opus\/(\d+)/) || [])[1] || ''
+      if (!id || !titles.some((t) => t.includes(id))) bad197c.push(`${name}:链接 ${u} 没有对应标题`)
+    }
+    for (const u of srcs197.filter((x) => /2dfan\.com\//.test(x))) {
+      if (!titles.some((t) => t.includes('（2DFan）'))) bad197c.push(`${name}:2dfan 链接 ${u} 没有对应标题`)
+    }
+  }
+  const urlUniq197 = new Set(urlRows197).size
+  check('第 197 轮：checkedTitles 里只有标题，没有站点名与说明句',
+    bad197a.length === 0 && ct197 === 189 && tag197 === 42,
+    bad197a.length ? bad197a.slice(0, 3).join(' · ') : `标题 ${ct197} 条 / 带来源标记 ${tag197} 条`)
+  check('第 197 轮：rekowiki 标记的标题与链接 slug 逐字相等',
+    bad197b.length === 0 && reko197 === 31,
+    bad197b.length ? bad197b.slice(0, 2).join(' ; ') : `rekowiki 标题 ${reko197} 条`)
+  check('第 197 轮：2DFan / cv / BV / opus 标记都能对到对应站点的那条链接',
+    bad197c.length === 0, `不符 ${bad197c.length} 条 | ${bad197c.slice(0, 3).join(' ; ')}`)
+  check('第 197 轮：来源链接集合锁定（69 条 / 去重 33 / 11 个域名）',
+    bad197d.length === 0 && urlRows197.length === 69 && urlUniq197 === 33 && host197.size === 11,
+    `链接 ${urlRows197.length} 条 / 去重 ${urlUniq197} / 域名 ${host197.size} | ${bad197d.slice(0, 2).join(' ; ')}`)
+} catch (error) {
+  check('第 197 轮闸', false, String(error && error.message))
 }
 
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)
