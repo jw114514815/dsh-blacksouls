@@ -1,0 +1,200 @@
+# 交接文档 — dsh-blacksouls
+
+> 写给接手的会话/人。**以工作区实际文件为准**，不要相信任何旧笔记或历史摘要。
+> 最后一次核对：5.51.2 / HEAD `63a6a2d` / `check_data 478` + `check.mjs 867` 双绿。
+
+---
+
+## 0. 三十秒摘要
+
+- 这是 **DeepSeek Harness 的一个 bundle 插件**：换皮（BLACK SOULS II 的玫瑰边框、牌背、游戏原字体、角色头像胶囊、点评浮窗）+ 把 49 张角色人设卡注入到「点评」浮窗的 system prompt 里。
+- 同时它是一个**有闸门的数据工程**：49 张卡、55 个字段、122 条关系、136 条台词样例，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 478 + 867 条机器断言。
+- 三条最容易犯的错：① 直接改 `assets/personas/index.json`（产物，会被覆盖）；② 所有 Python 脚本必须 `py -u`（Electron 不认 `.py`）；③ 加渲染元素前先 grep 两个 check 脚本有没有在数那个 class。
+
+---
+
+## 1. 这个仓库是什么
+
+| 面 | 内容 |
+|---|---|
+| 插件 | `index.js`（Host 九组路由）、`client.js`（注入 CSS/JS）、`cordis.patch.yml`（`skin: souls` / `showSkins: true`）、`locale/`、`icon.svg` |
+| 数据 | `tools/personas_src.json`（**唯一底稿**，212 KB）→ 六步生成 → `assets/personas/index.json`（815 KB）+ `docs/personas.html`（908 KB） |
+| 素材 | `assets/frame.png` `bg.png` `suit.png` `window.png` `pattern.png`（全部从游戏 `Window.png` 切/染）、`assets/faces/g001…g049.png`、`assets/fonts/lolita-{main,ext}.woff2`、`assets/lines/index.json`（台词行数与 tag，无原文） |
+| 文档 | `docs/DETAIL.md`（586 KB，逐轮开发记录，最大的一份）、`docs/persona_{schema,fields,matrix,audit}.md`、`docs/residue_audit.md`、`docs/lines.html`、`docs/personas.html`、`docs/preview-*.webp`（215 张预览图） |
+| 物料 | `docs/promo/dsh-blacksouls-promo.mp4`（2:04）+ `dsh-blacksouls-poster.png` |
+
+运行时状态落在 `state/`（`_state.json`、`_diag.log`、`_font.log`），**已被 gitignore，不要提交**。
+
+---
+
+## 2. 目录地图：什么能改、什么是产物
+
+**手改这里：**
+
+- `tools/personas_src.json` — 49 张卡的全部文案。顶层是 `_meta` + 每个角色一个键。
+- `tools/glossary.json` — 43 个世界观术语（`worldterms` 与 `keywords` 的词表来源之一）。
+- `tools/build_personas.py` / `report_*.py` / `build_persona_viewer.py` — 生成器。
+- `tools/check_data.mjs` / `check.mjs` — 闸门。
+- `index.js` / `client.js` / `cordis.patch.yml` — 插件行为。
+- `README.md` / `NOTICE.md` / `CHANGELOG.md` / `HANDOFF.md`（本文）— 对外文档。
+
+**绝对不要手改（构建产物，会被覆盖）：**
+
+- `assets/personas/index.json`
+- `docs/personas.html`
+- `docs/persona_pairs.md`、`docs/tie_pending.md`、`docs/depth_audit.md`、`docs/relation_graph.md`、`docs/persona_index.md`、`docs/community_status.md` 等派生页
+
+**被 gitignore 的：** `node_modules/`、`state/`、`*.log`、`tools/_*`（所有一次性脚本）、`tools/*.png|txt`、`docs/preview-*`、`docs/_raw/`、`tools/personas_v3/`、`docs/_lines_snap.html`、`docs/_r186.*`。
+
+---
+
+## 3. 唯一的铁律：数据只改底稿
+
+```
+改文案 → tools/personas_src.json → 跑构建链 → 产物自动更新
+```
+
+**踩过 5 次**：直接改 `index.json` 或 `personas.html`，下一次构建就没了；有一次还把底稿按数组下标写成重复数据（必须从 `%TEMP%\src_backup_*.json` 还原）。改底稿时**按内容前缀定位，不要按数组下标**。
+
+---
+
+## 4. 构建链（六步，顺序不能乱）
+
+```powershell
+cd 'C:\Users\江帏楷\Desktop\明日方舟\dsh-blacksouls'
+py -u tools/build_personas.py          # 底稿 → index.json（还会写 lines 侧数据）
+py -u tools/report_schema.py           # 字段表 → docs/persona_schema.md
+py -u tools/build_persona_viewer.py    # → docs/personas.html
+py -u tools/report_depth.py            # → docs/depth_audit.md
+py -u tools/report_relation_graph.py   # → docs/relation_graph.md
+py -u tools/verify_personas.py         # 15 步流水线，写 persona_pairs.md / tie_pending.md
+```
+
+为什么要这个顺序：`report_relation_graph.py` 读 `index.json`；`verify_personas.py` 读前两步产出的派生页；`check_data.mjs` 最后跑，它同时校验数据、页面与三处版本号。
+
+**全部用 `py -u`。** `& 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe' tools\build_personas.py` 会报 `ERR_UNKNOWN_FILE_EXTENSION`，而且失败后 `check_data` 会读旧 `index.json` 显示绿灯——这是假绿，最容易骗过人。
+
+`py -u` 输出里的中文路径在 GBK 控制台会变 `C:\Users\������\...`，**不要拿输出里的路径字符串做下一步操作**。
+
+---
+
+## 5. 两道闸门
+
+```powershell
+$env:ELECTRON_RUN_AS_NODE = '1'
+$exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
+& $exe tools\check_data.mjs     # 478 passed, 0 failed
+& $exe tools\check.mjs          # 合计 867 passed（含真浏览器焦点 9 + 数据一致性 478）
+```
+
+`check.mjs` 里的「真浏览器焦点 9 条」会用无头 Edge 真跑 `focusDescriptor/focusPolicy/stopIdOf`，不是 mock。
+
+**当前基线：478 / 867。** 加一张卡、加一个字段、加一条断言都会让 478 涨，改完记得同步更新本文与 `CHANGELOG.md`。
+
+---
+
+## 6. 加闸门的标准动作
+
+1. 在 `tools/check_data.mjs` 里找**上一轮闸门段的末尾**（注释形如 `/* ===== 第 19x 轮 ===== */`），把新段插在**汇总 `console.log` 之前**。
+2. 判据写成 `bad19x === 0 && checked19x >= N`，`N` 取实测值再减 2~3，防止有人批量删数据过关。
+3. **必须做变异验证**：故意塞一条错数据 → 确认变红并打印出「哪张卡、错在哪」→ 还原 → 确认变绿。变异没咬说明阈值太松或正则写错。
+4. `old_string` 用唯一 ASCII 片段（文件里中文是 `\uXXXX` 转义），并且**原样带回汇总 `console.log`**——否则脚本 exit 0 但输出 0 字节。
+5. 新增渲染 class 前先 `grep` 两个 check 脚本，看有没有闸门在数同类名（`kw-n` 撞过第 54 轮，`wt-n` 撞过一次）。
+
+---
+
+## 7. 字段与关系
+
+字段清单与含义看 **`docs/persona_schema.md`**（55 个字段，required 26 / optional 29），不要在这里重复维护。
+
+几个容易混的：
+
+- `relations[].tie` 里如果出现专名，必须在该卡台词、对方台词或 `community` 里出现过，否则要显式写「设定层」。
+- `relations[].direction`：`oneway-out` / `oneway-in` / `both` / `none`；`evidence` 分级 `E1`~`E4`。
+- 每张卡有 `*Note` / `*Basis` 系列说明字段（`storyNote`、`coreNote`、`tabooNote`、`wantsBasis`…），**它们也是正文的一部分**，写错一样算造假。
+- `samples` 是手写的（49 张全部手写，`pick_samples` 的自动三段式从未执行过——那是个死分支）。
+- 台词行号一律走 `tools/lines_core.py` 的 `rows(name)`，它是唯一真源。
+
+---
+
+## 8. 已知坑（按踩过次数）
+
+1. **「拿局部当全部」——第 7 次了。** 把过滤后的池子当全集（`tagged_lines` 比 `docs/lines.html` 的 `red` 更严；`sampleLines` 只用前 12 字做子串匹配，会撞前置相似句）。**先读生成器源码确认口径，再算数。**
+2. **先定靶子后取证。** 想改 `pick_samples` 的算法，读完才发现那段代码不在执行路径上。**先 grep 调用点。**
+3. **中文改动别用 pwsh here-string。** 会 `MissingEndParenthesisInMethodCall`、全角标点乱码。用 `write`/`edit` 工具，或写 `.py` 用 `io.open(..., encoding="utf-8", newline="\n")` 做替换。
+4. **`docs/DETAIL.md` 是纯 LF**（13,989 个裸 LF）。写回必须 `newline="\n"`，用 CRLF 会整文件 diff。
+5. **`bump` 要等。** `& $exe tools/bump.mjs 5.x.y 2>&1 | Out-String`，不加管道会提前返回，`client.js` 停在旧版本。
+6. **抽帧质检取镜头中段。** 视频 `HOLD=125 / FADE=9 @15fps` 下第 k 帧落在哪个镜头要自己算；抽到淡化帧会误判成「叠影 bug」（为此白试过三组 GIF `disposal` 参数）。
+7. **Pillow 读回 GIF 不可信。** 要验画面用 `msedge --headless=new --screenshot` 打开文件截图，或在保存前 `frames[k].save()` dump 真帧。
+8. **`git status` 里的 `?? docs/promo/`** 是新物料，还没提交，等你决定。
+9. `state/_state.json` 里的 `skin: candle` 是运行时状态，和代码里的默认值 `souls` 不是一回事。
+
+---
+
+## 9. 当前未完成
+
+| 项 | 说明 |
+|---|---|
+| 第 194–198 轮 | 原定排期：`storyBasisNote` 13 张 1219 字 / 繁体 311 字收口（需要一张 opencc 级对照表，独立一轮）/ `relations` 的 `direction`·`agreeKind`·`quoteLine` 与 `tieAlignment` 交叉核 / `checkedTitles` 与 sources URL 抽查 / `title`·`aliases` 撞名全库扫描 |
+| GitHub Release | tag `v5.51.2` 已推，网页上的 Release 还没建：`https://github.com/jw114514815/dsh-blacksouls/releases/new` |
+| 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
+| `docs/promo/` | 未提交 |
+
+---
+
+## 10. 发布流程
+
+```powershell
+# 1. 更新 CHANGELOG.md（对外可见的变化，逐轮开发细节写 docs/DETAIL.md）
+# 2. 改版本：会同时改 package.json / index.js / client.js 三处
+& $exe tools/bump.mjs 5.52.0 2>&1 | Out-String
+# 3. 重建 + 双 check（见第 4、5 节），必须全绿
+# 4. 提交并打 tag
+git add -A
+git commit -m "feat: ..."
+git tag -a v5.52.0 -m "v5.52.0"
+git push origin main
+git push origin v5.52.0
+```
+
+版本号在 `package.json`、`index.js`、`client.js` 三处必须一致，`check.mjs` 有一条断言专门查这个。
+
+---
+
+## 11. 宣传物料
+
+**视频**（14 镜头，2:04，1280×720 H.264）：
+
+```powershell
+py -u tools/_promo2_shot.py    # Edge 截 1920x15160 整页 → 切 14 张 1080p → state/_promo2/
+py -u tools/_promo2_video.py   # Pillow 运镜 + 交叉淡化 → 管道喂 ffmpeg → docs/promo/*.mp4
+```
+
+- 分镜页是 `tools/_promo2.html`，改文案/换图只改它，再跑上面两条命令。
+- `ffmpeg` 不在 PATH：`%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg_*\ffmpeg-9.0.2-full_build\bin\ffmpeg.exe`（脚本里写死了绝对路径）。
+- 时长 = `14 × 125 + 13 × 9` 帧 ÷ 15 fps = 124.47 s。要更长就调 `HOLD`。
+- **不要展示皮肤三选一**（`魂红/烛火/灰烬`）——界面上那排按钮已经删了。素材里带这行字的截图（`preview-chat.webp`、`preview-chat-light.webp`）都已换掉或裁掉。
+
+---
+
+## 12. DSH 运行时速查
+
+| 事项 | 位置 |
+|---|---|
+| 皮肤 token（14 个 × 每套 × 明暗） | `client.js` `const SKINS` |
+| 注入点 / 打标记 | `client.js` `data-dsbs-*` 属性（`-pane` `-composer` `-recap` `-chat`…） |
+| 点评浮窗的 system prompt | `index.js` `recapSystemText()`，只喂 `身份 / 口吻 / 口癖 / 称呼对方为` 四项 |
+| Host 路由 | `index.js` `/api/v1/{health,state,skin,portrait,sources,diag,personas,recap,font}` |
+| 诊断日志 | `state/_diag.log`，`GET /api/v1/diag?tag=xxx` 读 |
+| 手动换皮肤 | 控制台 `window.dshBlackSouls.setSkin('candle')` |
+
+**不要用 `http://127.0.0.1:56891/dsh-blacksouls/config` 探活**（那个端口不稳），看 `state/_diag.log` 更可靠。
+
+---
+
+## 13. 常用任务配方
+
+- **改某张卡的一段文案**：改 `tools/personas_src.json` → 跑六步 → 双 check → 预览 → 记 `DETAIL.md`。
+- **加一张卡**：底稿加键 → `assets/faces/` 放 `g0NN.png` 并在 `faces/manifest.json` 登记 → 六步 → 断言数字会涨。
+- **改皮肤配色**：`client.js` 的 `SKINS` 表 → `bump` → 重载插件看效果。
+- **写新一轮 DETAIL**：追加 `## 第 N 轮：xxx` 小节，纯 LF；写清「改了什么 / 为什么 / 闸门怎么判 / 踩了什么坑」。
