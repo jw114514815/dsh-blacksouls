@@ -100,11 +100,10 @@ header{width:${BOX_W}px;display:flex;align-items:center;justify-content:space-be
 .ln .gclip{position:absolute;left:0;top:0;height:100%;overflow:hidden}
 .ln .gclip span{display:block;white-space:pre;font-size:${FONT}px;line-height:1.62;letter-spacing:.01em;
   color:#ffb99a;font-family:'SimSun','宋体','MS Gothic',monospace}
+/* 斜切边：SVG 一条直线，从内框左上角 (0,0) 画到右下角 (INNER_W,INNER_H)。
+   别用渐变画边：渐变的等色线垂直于轴，to bottom right 画出来是「/」，方向正好反了。 */
 .seam{position:absolute;inset:0;pointer-events:none;z-index:2;
-  background:linear-gradient(to bottom right,transparent calc(50% - 1.3px),
-    rgba(255,172,92,.95) calc(50% - 1px),rgba(255,172,92,.95) calc(50% + 1px),
-    transparent calc(50% + 1.3px));
-  filter:drop-shadow(0 0 12px rgba(255,140,70,.8))}
+  filter:drop-shadow(0 0 12px rgba(255,140,70,.85))}
 
 .pin{position:absolute;font-family:'LolitaExt',serif;font-size:16px;letter-spacing:.16em;z-index:4;
   padding:5px 12px;border:5px solid transparent;border-image:url(${FRAME_URI}) 8 stretch;
@@ -132,7 +131,9 @@ footer b{font-weight:400;color:#e8dacb}
     </div>
     <div class="lines">${linesHtml}</div>
   </div>
-  <div class="seam"></div>
+  <svg class="seam" width="${INNER_W}" height="${INNER_H}" viewBox="0 0 ${INNER_W} ${INNER_H}" preserveAspectRatio="none">
+    <line x1="0" y1="0" x2="${INNER_W}" y2="${INNER_H}" stroke="#ffac5c" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>
   <div class="pin on">戒指在木盒里</div>
   <div class="pin off">戒指被拿走了</div>
 </div>
