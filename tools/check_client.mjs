@@ -71,6 +71,38 @@ function loadFns(names, deps = {}) {
   return factory(...depNames.map((name) => deps[name]))
 }
 
+/**
+ * 按名字抠出 `const name = ...` 的值并求值（对象/数组/字面量都行）。
+ * 第 204 轮加的物理常量是纯数据，与其在测试里抄一遍，不如从源码读同一份。
+ */
+function extractConst(name) {
+  const head = new RegExp(`(^|\\n)    const ${name} = `)
+  const match = head.exec(SRC)
+  if (!match) throw new Error(`client.js 里找不到 const ${name} =`)
+  const start = match.index + match[0].length
+  let depth = 0
+  let inString = null
+  let i = start
+  while (i < SRC.length) {
+    const ch = SRC[i]
+    if (inString) {
+      if (ch === '\\') { i += 2; continue }
+      if (ch === inString) inString = null
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      inString = ch
+    } else if (ch === '{' || ch === '[' || ch === '(') {
+      depth += 1
+    } else if (ch === '}' || ch === ']' || ch === ')') {
+      depth -= 1
+      if (depth === 0) return new Function(`return (${SRC.slice(start, i + 1)})`)()
+    } else if ((ch === '\n' || ch === ';') && depth === 0) {
+      return new Function(`return (${SRC.slice(start, i)})`)()
+    }
+    i += 1
+  }
+  throw new Error(`const ${name} 的表达式没有结尾`)
+}
+
 /* ── 1. faceGroups / pickerGroups：外部分类不能被空列表吃掉 ──────────── */
 // pickerGroups 现在会拼上只读参考分类：把 refOnlyItems 真实实现 + 空的 refsOrphans / translate 壳子一并注入
 const refsApiForGroups = loadFns(['refOnlyItems'])
@@ -1063,6 +1095,189 @@ await (async () => {
   const markAt = SRC.indexOf('function markComposer(')
   check('诊断：reportDiag 定义在 markComposer 之前', diagAt > 0 && markAt > 0 && diagAt < markAt, `${diagAt} vs ${markAt}`)
   check('诊断：reportDiag 有精简兜底（payload 出错也能留一条）', /minimal:/.test(SRC))
+}
+
+// ── 第 37 段：抽屉的几何（第 204 轮）─────────────────────────────────
+{
+  const { drawerGeom, drawerCavity } = loadFns(['drawerGeom', 'drawerCavity'], { DRAWER: extractConst('DRAWER') })
+  const viewport = { width: 1440, height: 900 }
+  const composer = { x: 280, y: 654, w: 993, h: 168 }
+
+  const closed = drawerGeom(composer, false, viewport)
+  check('抽屉：缩回时只露柜面那么高', closed.height === 20, JSON.stringify(closed))
+  check('抽屉：底边压在输入框上沿（留 2px 缝）', closed.bottom === 652, String(closed.bottom))
+  check('抽屉：top = bottom - height', closed.top === 632, String(closed.top))
+  check('抽屉：左边贴着输入框左缘（+2）', closed.left === 282, String(closed.left))
+
+  const opened = drawerGeom(composer, true, viewport)
+  check('抽屉：拉开后高度 62', opened.height === 62, String(opened.height))
+  check('抽屉：打开时底边不动（看起来是往上滑出来的）', opened.bottom === closed.bottom, `${opened.bottom} vs ${closed.bottom}`)
+  check('抽屉：打开时 top 上移 42', opened.top === closed.top - 42, `${opened.top} vs ${closed.top}`)
+
+  const noComposer = drawerGeom(null, false, viewport)
+  check('抽屉：没有输入框时落在视口底部上方 96', noComposer.bottom === viewport.height - 96, JSON.stringify(noComposer))
+  check('抽屉：没有输入框时左边是 12', noComposer.left === 12, String(noComposer.left))
+
+  const rightEdge = drawerGeom({ x: 1400, y: 400, w: 300, h: 120 }, true, viewport)
+  check('抽屉：贴着右边缘时整块留在视口内', rightEdge.left + rightEdge.width <= viewport.width, JSON.stringify(rightEdge))
+
+  // 输入框高度会在 168↔397 之间变：几何必须跟着走，不能缓存
+  const expanded = drawerGeom({ x: 280, y: 425, w: 993, h: 397 }, false, viewport)
+  check('抽屉：输入框变高后底边跟着上移', expanded.bottom === 423, String(expanded.bottom))
+
+  check('抽屉：缩回时没有内腔（摸不到）', drawerCavity(closed, false) === null)
+  const cav = drawerCavity(opened, true)
+  check('抽屉：拉开时内腔在柜面之上', cav && cav.top > opened.top && cav.bottom <= opened.top + 40, JSON.stringify(cav))
+  check('抽屉：内腔左右各缩 6px', cav && cav.left === opened.left + 6 && cav.right === opened.left + opened.width - 6)
+}
+
+// ── 第 38 段：戒指的活动范围＝对话区，不含侧栏与输入框（第 204 轮）────
+{
+  const { ringBounds } = loadFns(['ringBounds'], { RING_ART: extractConst('RING_ART') })
+  const viewport = { width: 1440, height: 900 }
+  const chat = { left: 280, top: 60, right: 1250, bottom: 830 }
+  const composer = { left: 280, top: 654, right: 1273, bottom: 822 }
+
+  const box = ringBounds(chat, composer, viewport)
+  check('范围：左右取对话区并内缩 6', box.left === 286 && box.right === 1244, JSON.stringify(box))
+  check('范围：底边让给输入框', box.bottom === composer.top - 6, String(box.bottom))
+  check('范围：上边取对话区顶部', box.top === 66, String(box.top))
+
+  const underComposer = ringBounds(chat, { left: 20, top: 500, right: 1300, bottom: 560 }, viewport)
+  check('范围：输入框横跨整行时同样把底边收上来', underComposer.bottom === 494, String(underComposer.bottom))
+
+  const noComposer = ringBounds(chat, null, viewport)
+  check('范围：没有输入框时底边就是对话区底边', noComposer.bottom === 824, String(noComposer.bottom))
+
+  const noChat = ringBounds(null, null, viewport)
+  check('范围：什么都拿不到时退回整页', noChat.left === 6 && noChat.right === viewport.width - 6, JSON.stringify(noChat))
+
+  const tiny = ringBounds({ left: 10, top: 10, right: 60, bottom: 60 }, null, viewport)
+  check('范围：对话区小得离谱时不用它（否则戒指没地方待）', tiny.right === viewport.width - 6, JSON.stringify(tiny))
+
+  check('范围：返回值永远是有限数', Object.values(box).every((v) => Number.isFinite(v)))
+}
+
+// ── 第 39 段：戒指的物理（重力/反弹/摩擦/兜底）──────────────────────
+{
+  const RING_ART = extractConst('RING_ART')
+  const { ringStep, ringThrow, ringRescue, pointInBox } = loadFns(
+    ['ringStep', 'ringThrow', 'ringRescue', 'pointInBox'],
+    { RING_PHYS: extractConst('RING_PHYS'), RING_ART },
+  )
+  const size = { w: RING_ART.w * RING_ART.scale, h: RING_ART.h * RING_ART.scale }
+  const bounds = { left: 100, top: 100, right: 800, bottom: 500 }
+
+  // 自由下落：竖直速度累加，位置跟着掉
+  let st = { x: 400, y: 120, vx: 0, vy: 0, rest: false }
+  const fall = ringStep(st, 0.05, bounds, size)
+  check('物理：重力把 vy 推成正数', fall.vy > 0, JSON.stringify(fall))
+  check('物理：y 确实变大', fall.y > st.y, `${fall.y} vs ${st.y}`)
+
+  // 落地：不穿底，最后停下
+  let landed = { x: 400, y: 480, vx: 0, vy: 600, rest: false }
+  for (let i = 0; i < 600; i += 1) landed = ringStep(landed, 1 / 60, bounds, size)
+  check('物理：落地不穿底', landed.y + size.h <= bounds.bottom + 0.001, JSON.stringify(landed))
+  check('物理：最终静止（rest=true 且速度为 0）', landed.rest === true && landed.vx === 0 && landed.vy === 0, JSON.stringify(landed))
+
+  // 撞墙：水平速度反向，且不越过边界
+  const wall = ringStep({ x: 760, y: 300, vx: 900, vy: 0, rest: false }, 0.05, bounds, size)
+  check('物理：撞右墙后 x 不越界', wall.x <= bounds.right - size.w + 0.001, JSON.stringify(wall))
+  check('物理：撞右墙后 vx 反向', wall.vx <= 0, String(wall.vx))
+  const ceiling = ringStep({ x: 400, y: 101, vx: 0, vy: -800, rest: false }, 0.05, bounds, size)
+  check('物理：撞顶后 y 不越界', ceiling.y >= bounds.top - 0.001, JSON.stringify(ceiling))
+
+  // 静止态：不再算，也不会掉
+  const still = { x: 400, y: 300, vx: 0, vy: 0, rest: true }
+  check('物理：静止后原地不动', JSON.stringify(ringStep(still, 0.05, bounds, size)) === JSON.stringify(still))
+
+  // 非法 dt 不该产生 NaN
+  check('物理：dt 给 0 不炸', Number.isFinite(ringStep(st, 0, bounds, size).y))
+  check('物理：dt 给 NaN 不炸', Number.isFinite(ringStep(st, NaN, bounds, size).y))
+  check('物理：dt 很大时被夹到 50ms（不会一步穿墙）', (() => {
+    const big = ringStep({ x: 400, y: 120, vx: 0, vy: 0, rest: false }, 10, bounds, size)
+    return Number.isFinite(big.y) && big.y < bounds.bottom
+  })())
+
+  // 随机乱跑两千步：坐标永远有限、永远在界内
+  let seed = 1234567
+  const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
+  let fuzz = { x: 300, y: 200, vx: 120, vy: -80, rest: false }
+  let ok = true
+  for (let i = 0; i < 2000; i += 1) {
+    fuzz = ringStep(fuzz, rand() * 0.06, bounds, size)
+    if (![fuzz.x, fuzz.y, fuzz.vx, fuzz.vy].every(Number.isFinite)) { ok = false; break }
+    if (fuzz.x < bounds.left - 1e-6 || fuzz.x + size.w > bounds.right + 1e-6) { ok = false; break }
+    if (fuzz.y < bounds.top - 1e-6 || fuzz.y + size.h > bounds.bottom + 1e-6) { ok = false; break }
+  }
+  check('物理：2000 步随机推力后仍在界内且无 NaN', ok, JSON.stringify(fuzz))
+
+  // 抛掷速度：只取最后一段够长的轨迹（最后两个点常常只差 1ms，算出来是天文数字）
+  const thrown = ringThrow([
+    { x: 100, y: 100, t: 0 }, { x: 140, y: 110, t: 100 }, { x: 200, y: 120, t: 200 },
+  ], 2600)
+  check('抛掷：只按最后一段算（60px / 0.1s = 600）', Math.abs(thrown.vx - 600) < 1, JSON.stringify(thrown))
+  check('抛掷：竖直方向同理（10px / 0.1s = 100）', Math.abs(thrown.vy - 100) < 1, JSON.stringify(thrown))
+  check('抛掷：只有一个点时不抛', JSON.stringify(ringThrow([{ x: 1, y: 2, t: 3 }], 2600)) === JSON.stringify({ vx: 0, vy: 0 }))
+  check('抛掷：坏样本被过滤掉', JSON.stringify(ringThrow([null, { x: 1 }, { x: 2, y: 2, t: 2 }], 2600)) === JSON.stringify({ vx: 0, vy: 0 }))
+  const capped = ringThrow([{ x: 0, y: 0, t: 0 }, { x: 9999, y: 0, t: 16 }], 2600)
+  check('抛掷：速度夹在上限内', Math.abs(capped.vx) <= 2600, String(capped.vx))
+
+  // 兜底归位：落在活动范围正中
+  const rescued = ringRescue(bounds, size)
+  check('兜底：回到正中（水平）', Math.abs((rescued.x + size.w / 2) - (bounds.left + bounds.right) / 2) < 1, JSON.stringify(rescued))
+  check('兜底：回到正中（垂直）', Math.abs((rescued.y + size.h / 2) - (bounds.top + bounds.bottom) / 2) < 1, JSON.stringify(rescued))
+  check('兜底：速度清零', rescued.vx === 0 && rescued.vy === 0)
+
+  const cavity = { left: 300, top: 300, right: 400, bottom: 330 }
+  check('命中：中心落在内腔里算收进去', pointInBox(cavity, 350, 315, 0) === true)
+  check('命中：差 2px 也算（像素画别逼人点准）', pointInBox(cavity, 402, 315, 2) === true)
+  check('命中：差太远就不算', pointInBox(cavity, 420, 315, 2) === false)
+  check('命中：没有矩形时永远 false', pointInBox(null, 1, 1, 0) === false)
+}
+
+// ── 第 40 段：素材真的内联了，而且和 assets 里的文件一致（第 204 轮）──
+{
+  const ringBytes = readFileSync(join(PKG, 'assets', 'ring.png'))
+  const woodBytes = readFileSync(join(PKG, 'assets', 'wood.png'))
+  const pick = (name) => {
+    const m = new RegExp(`const ${name} = 'data:image/png;base64,([A-Za-z0-9+/=]+)'`).exec(SRC)
+    return m ? Buffer.from(m[1], 'base64') : null
+  }
+  const ringUri = pick('RING_URI')
+  const woodUri = pick('WOOD_URI')
+  check('素材：RING_URI 已内联（不是空串）', Boolean(ringUri) && ringUri.length > 200, String(ringUri && ringUri.length))
+  check('素材：WOOD_URI 已内联', Boolean(woodUri) && woodUri.length > 100, String(woodUri && woodUri.length))
+  check('素材：内联的戒指与 assets/ring.png 逐字节相同', Boolean(ringUri) && ringUri.equals(ringBytes), `${ringUri && ringUri.length} vs ${ringBytes.length}`)
+  check('素材：内联的木纹与 assets/wood.png 逐字节相同', Boolean(woodUri) && woodUri.equals(woodBytes), `${woodUri && woodUri.length} vs ${woodBytes.length}`)
+  const pngSize = (buf) => (buf && buf.length > 24 && buf.toString('ascii', 1, 4) === 'PNG'
+    ? { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) } : null)
+  const ringSize = pngSize(ringBytes)
+  const woodSize = pngSize(woodBytes)
+  const art = extractConst('RING_ART')
+  check('素材：戒指是 24x23 的原生像素图', ringSize && ringSize.w === art.w && ringSize.h === art.h, JSON.stringify(ringSize))
+  check('素材：木纹是 16x16 的可平铺小块', woodSize && woodSize.w === 16 && woodSize.h === 16, JSON.stringify(woodSize))
+  check('素材：戒指比木纹大（否则是拿反了）', Boolean(ringBytes.length > woodBytes.length))
+}
+
+// ── 第 41 段：抽屉与戒指真的接上了（第 204 轮）──────────────────────
+{
+  check('接线：apply 里起了浮层', /ctx\.effect\(\(\) => \{\s*let stage = null[\s\S]{0,200}startRingStage\(\)/.test(SRC))
+  check('接线：卸载时拆掉', /if \(stage\) stage\.dispose\(\)/.test(SRC))
+  check('接线：抽屉/戒指的 DOM 都在 body 上建', SRC.includes("document.createElement('div')") && SRC.includes("root.setAttribute('data-dsbs-drawer', '')") && SRC.includes("ringEl.setAttribute('data-dsbs-ring', '')"))
+  check('接线：CSS 有抽屉与戒指的样式', SRC.includes('[data-dsbs-drawer]{') && SRC.includes('[data-dsbs-ring]{'))
+  check('接线：效果开关认 html 上的 data-dsbs-ring-mode（不能与戒指本体的 data-dsbs-ring 同名）',
+    SRC.includes('html[data-dsbs-ring-mode="out"]') && SRC.includes("docEl.setAttribute('data-dsbs-ring-mode', state.mode)")
+    && !SRC.includes('html[data-dsbs-ring="out"]'))
+  check('接线：心跳里带抽屉与戒指的计数', SRC.includes("['drawer', '[data-dsbs-drawer]']") && SRC.includes("['ring', '[data-dsbs-ring]']"))
+  for (const fn of ['ringState', 'takeRing', 'storeRing', 'drawer:']) {
+    check(`API：暴露了 ${fn}`, SRC.includes(`${fn}:`) || SRC.includes(`${fn} (`) || SRC.includes(`${fn}(x, y)`))
+  }
+  check('指针：拖动用 pointerdown/move/up 三件套', /addEventListener\('pointerdown', beginDrag\)/.test(SRC) && SRC.includes("hookDoc('pointermove', onDragMove)"))
+  check('指针：松手按轨迹抛出去', /const thrown = ringThrow\(samples/.test(SRC))
+  check('指针：抽屉进/出靠 pointerenter/pointerleave', SRC.includes("root.addEventListener('pointerenter', onEnter)") && SRC.includes("root.addEventListener('pointerleave', onLeave)"))
+  check('落盘：戒指状态记在 RING_KEY', SRC.includes('writeStore(RING_KEY,'))
+  check('兜底：掉出去会拉回中心', SRC.includes('state.pos = ringRescue(bounds, size)'))
 }
 
 console.log(`\n✓ check_client: ${passed} passed, ${failed} failed`)

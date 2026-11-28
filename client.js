@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     /** 与 package.json 的 name 一致；同时也是主题覆盖层的 source 身份。 */
     const PKG = 'dsh-blacksouls'
     /** 版本号：三处（package.json / index.js / client.js）由 tools/bump.mjs 一起改。 */
-    const VERSION = '5.61.0'
+    const VERSION = '5.62.0'
     /** 对外接口版本：破坏性变更才 +1，只增不减。 */
     const API_VERSION = 1
     /** locale 命名空间。 */
@@ -39,6 +39,29 @@ window.__ModuleLoader__.load({
     // 而主题图只有几 KB，内联最稳（改素材后重跑 tools/build_assets.py 并重新生成这两行）。
     const FRAME_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAASQ0lEQVR4nOWbCXhWxbnHf9+SFbIBWQQDBGKkERVDkC0hItDIogiKoKxVCAQotEhba+0VWy/FFkUUWSIiiwtLBSkiIMoOgkRkEyECAhEaCJIEooSQfKfPf3I+bq5VkpC09/bhfZ7zfOc7Z+ad/3/mPTPvvDMDtmx57GWrE1HWoIAEKxqscLCiwJrebrgVC1Y8WJ+MmGnNTEq3bsNtLez2hLXs/qdNGqVXGt3HgTU6PMVc0tUMrJb4W0807m7uM0e+at1FuNE/JXGIuXSvZ3qnNEqrPLqXDq++OLuMWLtM3QuDsAiTsAljvJ1G2JUm3E4vXeJIOXF4b5TIBYyK78NXJ45xZ4tEfH188XhKKSktZfKWGcRQn1zOkk8xT6WMZt7GtzjNOQbG9+HtA0u4OzwFP19fNpzcjA8+OHFxgnykN5Yo9pLDqpGvUlx8iadnT+RP6RNM2b+dMYFnhj6Jr68fXacP4zaiOEwOpUBDQvFQymUuc1eDZC4VF7MudyMPx/dhwYElRFKHwSmP8OzGaYTiSzj1+IpTjE9Kx+1y4XS6KL5czCe7M4lp2JhXDiwxenNt7o5VfSdav1r0FG7cDEzox1fZx1mUu5EbcOPESR7FXAReSB3P7DXzyCGXS4APkOBqzpA+A0xFZbw1h12l+4kmiixyCCorBH+7ghcMfpGc3ByOnjhGaHAI07e9yuik4ebdtC2zGNluGPnnC2jSsDFR4VEMnPcL866orHG4AMQRRTY5pty0Rx41xOYuecOUexnwA6IIZ2jqYMatmUwAEIYvHjz8nRL6hqcQE92IBbsWUkIJ+/E4HDKXc8CEpHSe2zKDSIKIIJyG4dGcPfcNJ0q/5ij53EQdmoXEEVw7iHdPruV24thMlmmtMELZy0FTMbVswgH4c8LAx1hA/wZdePi+Ply8VMTDc8bweOIQXsucb94/ljiI5zPn8vajLxHg58/bf1vCmyfXmpaSNMSfi7aub22it9GMPPKNVSUTxx6yuL9BF84XXuBgQRZfco4mhNLQdSP16tTlRG42Z8jlNBf4TVI6E7bMoI4sQN/VY7f35/CxI+wu2McTPR/nmeUTTY0F2i2t2v1F4hAD8laiaRffhu0HdtK9XSoHj2Tx4en1hrAqTpLcvD1T9i8kDAyJ+tThoda9Wb9jExcoJIRgzvINB4yNQLwx3LoUcJ4gatOxdQcW71jKKc6ZyssDftm8H5v3bzXpRUQV0jmyI82axrFy2xraxLdi24Ht7CPbVO6LmXOvYP8OjEU/3fNJJi1/nhYhtxLbuCnz9ryJIx6X1TmyA8dOH+cwRwkmiMTwBFPQkAf789dVy0lq1ZahS55ieFwvpmctIxInUwf8mR27M7lUfIn5Wcu4gzgiwsoqYF3eVoLw5zIlxNKEvWTRiCj6JPXi1S2vc5Ii/tx5HJt3biursFbt+PWHL9AAf4Yl/YwlW5ZxnBxuI85g8sHNBYq4O6x9WQXk5fIZWQyK64Wfrx+tWyQy9o1fcxoPI+N6MStrGbP7PMuWnR/zYNeezP3rmyZfZu4uznPBYGoc2YgNpzerdcp6bXWC99HE/Hp74I8GTLYag3UjWP1cza2uRFtPx/Uyvax6X28Hqt62OU7rQZpZEXb6FviaHrgdoaZHfj5hkBUDJo30S4906NK9nuldjJ021s4bZeuSTulWGpWlMr3lS4cwSY8wCqvSN7Y5eEei8hzFOQYsZz5wR/PbjaKzqDeAWekvMT5lNJPfmGrMR6bkcrko4ALvZa0yVhJd/8YrQ8nIbbMcd9ZuyU9ibyY9rpf5dIoo5g6iTf9QAMzb9RapYe2JCo8kmyJuimnKlp3bzKV7PdM7pVFa5VFe6ZAu6ZRulaGyVKa3fGERJmETRmEVZmEXB3ERp/IcW8TfSoluAp2+1tzUx6/UsmrnjdTxVlN7LB0R1t48a0OQqWFvS+9Mn/W/xtPyonFcedQqm4a8+E/p1DI702fl2MOwIzM9w7TW99Mpr3RIl3T+WHnC4rUMYRTWcBu7ODS1OYWXs87ZKaNNWuW34oNDTWKZ3B/j+xgzkRnqV85DF+qbe5mWzEbOy6vJo37KVcRbeQKmwr//vvyzH3uvvF4SVytLWIRJ2IRRWIVZ2MtzETdxlE5vY6MKeKf/s8ab0oNmdo2plvTbilpGsWpXtRZuF3I1QD9GtKpSlbzCJGzCKKwxNvbyXMRNacTVa+WoAp4ZOtpk0ItGtrkpoVqgv+/tlpwl1aKepVCv3jVwcfJvEGETRmEVZmEXB+8n1MjmKK765Fb1nWi5TU632zgXP39/EivSZjAu47d0DUjgjltuI6hWbVauW2O8Qw1yjfxu9OHS2api8/BvEGHLvXSWSbvm0zc7hY5tk7nwbSGBnwey6dhWFqXN4N6MdOoC6vw/+3yvyWd1u72lqRUNOYt7PGmGGw0b+o4SCZzOf6gIuziIS4TNTRzF9Ub7cvg63dZj9ZNZ+/V64zXFUZ/7WnejbcvWYFlFiTPS5FL/x0pmesZFHA7/jz/dwd92vE8Wp8wQmWjPYxz+Ll/r4ZAEzpzLYewj6ZzLzzMTlpf2LySn3GzxXyTSf82dZGVFrT6meT8z0aoTGsbUt2YY1/3hng/hLCot5ljJce5O6MCZb3KNjyzX8hZlq7yY8bwK6Z33du4q4m3AzEncdkfpvX5QRg4cdk2dqbiIk7iJo7geJ5tRy/9Q1gIvJw1n7749xN/UzNSSn68/JaUlBPoHcveCcRURc36vk6uwVUcOHGalpnTig03reGV+xlhgLnC+knyM/j7de/ksWblMX+1VZd3AF6zvir7D7XJzqbjIWPeBLw+aSdSkXWWzUattUJjpKH4VfY81sXk/M1wMC2ljfisqILVDZ9f3wF1VRg1KszYuXm199v5Wa9Pi1dbowcan1+Q/uGLuVbeC8lzETRzFVRGkcHWCPrisYVHJ1K0dQvvEtry7ZgUP9XiAaQtmspSsqph1hS0v8g/16E1YSKhpkVJPKXkF+Sx+bynT5s36JTCnkpbgxVWp/qM3cdbogSNY/N473J96L1szP+ZkzikCAwIVNXKSlNiGpg0ac/zkCX720EBcTicHyaoU63KArgpmeP9HrV6p91IrsBYej4diT7F5rv96XlJSMmXmm69RyUqwqtKJiktw7dqGmzj26NSVQ0fK+DncOK2EgFpMHficefCzjJHcG30Py7NXqwpqZBTonNTRuielM2GhYSZO930pLfWQdz6f1RvWsnbzuqpYQqVEQZ+e0fewIns1r6eVuTXDM8YQpxmLZoMfPPLclejp6n6TTPT1h2Zx1ZBWwF47olV0lUvv9wGta7BsM6uMs7l5o926/31sT8stc7Qsi9pACP4myKgob2BgLTSbmn9xV01YwSFgbCU7OrX8F9SQiIO4iJO4Kb5YYMcXPz/8haK2bmtwYEtree8JpnbGRHY0U0fF6KlZcVbhqlERF3ESN3EUV1XMgzSzHAEOH2tqcprplT/etYNuHVNxOh30XDrBUZ1v/sMt6++0W75a33JN6RJpj8fi/fVraJvQ2oTU9x86YN5ZszqMuhIL1HSxOoDV20/+3X9b9jffsbot+pcnn7WkExhTWV/hx0TcvLFBxRQjwHILnWVD/IYiFry/EC0xfeds5B636QlvaL5SonH+/tQenDj1tf42BdO1VEvkMzzY7X583D5Tp82b5byWEeKFDpNcgZ7jJeImjpLS0lKaEITbz+1L00YxDGrQhYh6EeaFTKNT+4iSVDq71/BhpSrB6+RoXD91+u965KqJ79nlchMWHMpD3Xvp75Rp82ZRlUpIpbMrps7Fko+2HqB98zZ0cLXnzNkz3BQTy29uGIezqKQYPz9/OrZLIbxOPRbvX8qgBx4m4905pPVsZwKnFYl8+//x8P55nK+uKMobGlJWCaMGpU0BHq3s5yAO4iJO4iaO4urv58/4d5/BuMItg4KofyGC9gltSGmTTO43uTgcTu5Z+ESFHaFmdUP7DaZh/WizRni55DJ7vtjH4HHDtVLWF1hRnYjQ65NnWgphe3WfOJnN7EXz+dvalZV2mDTmW5aH8LrhbNy+ma27tpPFYZLC2uJUjz++yxjGDx1jFkYvFl00CeuF1THh7YqUr/hw1Z2a1V0ovGB8+3+VeCyPWfdbs+kjkReudOAnFeUTB3ERJ3ETR3F9qtuvzWpxTYy5hzSlXfTeUvIL8in11Hz4Tzo1aVqycpmmz3qkdZMZNeEwuTU2/uWDqTQojDSfQIB/wJVPYNKxlZXxBWSC81+Zn6HKnGImNqU1Zwnan6CKXb52JS/PnYkdz/xDZWMI4nBXXvKVT0DL45Nnv3TlE8Ahvz9tmvVen2etOR3Hmhi6dlloje2dnv9VFZ8gVPP6Ef0fs55/aqLyabzpWd2RQLqk0571mYViu6xKiTiIiziJmziK64bBL5p1AUeA29daMeBPrFq7+sowqGGsU/u7mPnu1koPg7YI2JAuyXdPWbt5nZbmHqluJ9gl+W7L1lVst/zrthVQ2WFwxP3tSz7auoH6kTeYEUXDYJfkTqZPUPNYMzuWrfhosaA7jc1eGzkP14jZWII9q6u2J2jr2GfrrHTLlxdxESdxE0dxfbn1ULOGqPfW7M5ja8wVtiXUntJWy3W1JdjWdU3kK3KFHfIDZv50DI7LnhqbDP1IsPT/VNePTYacFh4y93xK3bAw3i3YzvqPN/Ha0vlmCllN0DU5HlZLl7iIk7iJo7hu+3QHObmnTTyeB7r2ZMTcx02w4MzZXFrFtzQZayogoiltaodOxlWWb/+DQ935AlZtWMuHW9YPAD6wN5lVW8RBv+L0+aEvDMfHl05gWr9JZCycI2sv6+sKwezq0nKR9t9999231FA0SKR6fHnsCI1ubMitN8eb3Rne69Zmt9CoQUO+/OqI0qmltZWjLTUk4iAu4iRu4iiukltif6IlGYfVLriO9XHadHNpDV2xc8XQagqEvdXvJc0YtRawd8126/O1O619H+ywNi1ZY/18yAjvOK+Fjml2+hqTOJuTuHl5al3gQUWE/F0+1uvdx9PkhkYmZKzWUFh80Iw0DtTs2mAk8PtRg9JG9e3Rm+CgYOPby721PTzNPDPssf50DZaLttnMT88wLrWXozcs7pTbmvnFXt77aBXBtYN5ffECzhcW0kz1VgWpxIqNSP3xlfkZr2jeoFndohXv/MvJS8RFnMRNHMV1w/bNfLLnU/Pe+kW33te8NHYNy1ayhGn3dele3uxfsZ/XuFS4NAZYGd3HsXPLtmtdHL2W5W7zOQDq8d+QZVSx5Su9rF7R4qhDilJqRXDfzfcQGR5Bs6Y3U3C+gIlvTOYjcqraB1QWmMuuBC2Y7CxHvqJ5h2PkwGGO6QterZJfoC3yTw4YT0hwCAePHOJ07hkW7nqHbL7FEewTaHX1xFBY+u11uUHCUdc/2PppSUN2luy/LrfI4LRPU1yvm6Tctd0BlJRcNPv85SEpuBlLKLEBTbzb5NJ3H9iX7t0ml+jXov78S7tN3Pv/mwzya3FD5qXdp+RD63CEPE1tk9N2OL+LRw03dTLaEqhDIGOa94N6AcGmRq7XjZK4wHoz9VfX71ZZh90HXLebpYNc/tZrd/38ut0u7/62tGyx8CTF3EQoX5JPsyZx/DZlNO9sXM7SvK1mhbOpbxPWZq3HD1++5qQJm5eXR2u3shpE1ddKC29nLTP7cRsRzXNzXzRH8nRmp11Ya9xuN4tzN3Lo6JeRjzfoYhyag0ezzOEGneIoKSlhW94Oc2ZJeaXDQzZLj61EgLWhQxuc5hTuvOKjCIswCZswCuvp4j0Ge0uieSClp+GEfQxPHCVzspYpIgT7tFMCqGf2LMLwGWOYvHEa4weMNSc15B8oWhxCED3iuppzN9llK8BGFF/7pPBTvjh8iBlZywwZf3z5jGxzsisEGJzwCGvytpooTDT+Zv6f1KqduXSvZ3qnNEqrPMorHdIlndKtMlRW+SMzwiJMwiaMwirMwi4O4iJO5TnuPrDPRIPcqkZFadrSxBxQalru0FRIUDD9Gnf/wUNTOj6nyYUOTf1l2yxzaKpeWF16094cmnLhJAI3UURwhnze3/WBOa7mPTTVtGGMic95D02dzJIlHjNpdGhKoryFFBpdItPDPjQVlxdrypRF6NCUsOiMo7B9/9CUOHQOTzH5fHJ3GY7iKksNUjREneDEhAEcPXL4ej02h6Xd/3+4Xg9Oruo70Rq36Hf44XN9Hp3lOj88jVeu1+Pz/wAkdGRZmZVldQAAAABJRU5ErkJggg=='
     const PATTERN_URI = 'data:image/png;base64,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'
+    // ── 木抽屉与「普利凯特的戒指」（第 204 轮）──────────────────────────────
+    // 戒指是像素画：素材 24x23，按 2 倍显示 + image-rendering:pixelated 放大，
+    // 交给浏览器的双线性插值会把它糊成一团。改素材的顺序是
+    //   py -u tools/build_ring_assets.py --apply
+    //   py -u tools/inline_ring.py            # 重写下面两行的 base64
+    const RING_URI = 'data:image/png;base64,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'
+    const WOOD_URI = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAq0lEQVR42rVSMQ4DIQzzRR3QiSlDp1PnTv3/g5gzIcTWTlTgy3EnVc0Iju3EWZ73+MYPddMY3I9NVyQrw5vlCsZLA3P1zZYrAEBj2GGFweyiNXrEXwJ20RTPiAeCZGWw6oE9F9Irvh46BXsupFe8YpnHW/52B5y9dxfDEtkyL/RoPOEtW65IVuA58xKRxsyKZ/G1HrFcsem6U5wl0ouJxnApvqPx5MrFzcb7ALowaTn8KpSaAAAAAElFTkSuQmCC'
+    /** 戒指的原生尺寸与显示倍数。 */
+    const RING_ART = { w: 24, h: 23, scale: 2 }
+    /** 抽屉：宽度、只露柜面的高度、完全拉开的高度、与输入框上沿留的缝。 */
+    const DRAWER = { width: 108, front: 20, open: 62, gap: 2 }
+    /**
+     * 戒指的物理参数。重力比现实大（2200），落下来才像「掉」而不是飘；
+     * 水平阻力给得比垂直大（1.1/s vs 0.35/s），抛出去才是一道弯的弧线而不是直线。
+     * bounce 是撞墙后保留的速度比例，`minBounce` 以下一律归零，
+     * 否则它会在底边上抖成筛子；`ground` 是贴地后的水平摩擦。
+     */
+    const RING_PHYS = {
+      gravity: 2200, airX: 1.1, airY: 0.35, bounce: 0.34, ground: 3.2, minBounce: 90, sleep: 8, maxSpeed: 2600,
+    }
+    /** 「戒指收在抽屉里」还是「掉在外面」，记在本地，刷新后状态与效果都还在。 */
+    const RING_KEY = 'dsh-blacksouls:ring'
+
     // ── 头像（对话框左上角）───────────────────────────────────────────────
     // 素材来自 BLACK SOULS II 的 Graphics/Faces（120 张 384×192 的 4×2 表情表，
     // 共 376 个非空头像），由 tools/extract_faces.py 拆成 assets/faces/*.png。
@@ -1424,6 +1447,95 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
       linear-gradient(135deg,transparent 62%,rgba(255,150,185,.35) 62%,rgba(255,150,185,.35) 72%,transparent 72%);
   }
   [data-dsbs-recap]:hover [data-dsbs-recap-grip]{opacity:1;}
+
+  /* ── 木抽屉与「普利凯特的戒指」（第 204 轮）──────────────────────────────
+   * 抽屉不是浮窗：底边钉在输入框上沿，高度在 20px（只露柜面）与 62px（连内腔
+   * 一起拉开）之间过渡，看起来就是从对话框里拉出一截。裁切交给容器自己的
+   * overflow，柜面永远贴底，所以缩回去时露出的正是柜面那一行。
+   */
+  [data-dsbs-drawer]{
+    position:fixed;left:0;top:0;z-index:2147482000;
+    overflow:hidden;pointer-events:auto;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));
+    transition:none;
+    will-change:height,top;
+  }
+  [data-dsbs-drawer-body]{
+    position:absolute;left:0;bottom:0;width:100%;height:62px;
+    background-image:url(${WOOD_URI});
+    background-size:16px 16px;
+    background-color:#33200f;
+    image-rendering:pixelated;
+    border:2px solid #120709;border-bottom:0;border-radius:4px 4px 0 0;
+    box-shadow:inset 0 0 0 1px rgba(255,196,120,.16), inset 0 -18px 24px rgba(0,0,0,.55);
+  }
+  /* 内腔：拉开才看得到，压暗加内阴影，像抽屉的里头 */
+  [data-dsbs-drawer-cavity]{
+    position:absolute;left:6px;right:6px;top:6px;height:30px;
+    background:linear-gradient(180deg,rgba(8,4,6,.9),rgba(30,16,10,.88));
+    border-radius:2px;
+    box-shadow:inset 0 0 0 1px rgba(255,180,120,.14), inset 0 8px 12px rgba(0,0,0,.75);
+  }
+  /* 空槽里那一线金光；库里躺着戒指时换成内腔里的小图标 */
+  [data-dsbs-drawer-cavity]::after{
+    content:"";position:absolute;left:50%;top:50%;width:30px;height:2px;
+    margin:-1px 0 0 -15px;
+    background:linear-gradient(90deg,transparent,#ffd98a,transparent);
+    opacity:.5;transition:opacity .15s ease;
+  }
+  [data-dsbs-drawer][data-stored="true"] [data-dsbs-drawer-cavity]::after{opacity:0;}
+  [data-dsbs-drawer-seat]{
+    position:absolute;left:50%;top:50%;width:32px;height:30px;margin:-15px 0 0 -16px;
+    background:url(${RING_URI}) center/100% 100% no-repeat;
+    image-rendering:pixelated;opacity:0;transition:opacity .15s ease;
+  }
+  [data-dsbs-drawer][data-stored="true"] [data-dsbs-drawer-seat]{opacity:1;}
+  /* 柜面：木纹上压一层暖光，中间是铜把手 */
+  [data-dsbs-drawer-face]{
+    position:absolute;left:0;right:0;bottom:0;height:20px;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    background-image:linear-gradient(180deg,rgba(150,92,46,.26),rgba(26,13,8,.40));
+    border-top:1px solid rgba(255,190,130,.26);
+    font:10px/1 "Yu Mincho","MS Mincho","Songti SC",serif;
+    color:#f0d2a0;letter-spacing:.08em;text-shadow:0 1px 0 rgba(0,0,0,.6);
+  }
+  [data-dsbs-drawer-knob]{
+    width:16px;height:6px;border-radius:2px;
+    background:linear-gradient(180deg,#f4d07a,#9c6726);
+    box-shadow:0 0 5px rgba(255,200,110,.55), inset 0 1px 0 rgba(255,244,208,.8);
+  }
+  /* 第一次摆好位以后才打开过渡：否则首次 paint 会从左上角 (0,0) 飞过来 */
+  [data-dsbs-drawer][data-ready="true"]{
+    transition:height .18s cubic-bezier(.2,.9,.3,1.06),top .18s cubic-bezier(.2,.9,.3,1.06);
+  }
+  [data-dsbs-drawer][data-open="true"] [data-dsbs-drawer-face]{color:#ffe9c4;}
+  [data-dsbs-drawer-label]{opacity:.72;}
+  [data-dsbs-drawer][data-stored="true"] [data-dsbs-drawer-label]{opacity:.95;}
+
+  /* 戒指本体：固定定位 + transform 移动（不触发布局），拖动时换光标 */
+  [data-dsbs-ring]{
+    position:fixed;left:0;top:0;width:48px;height:46px;
+    background:url(${RING_URI}) center/100% 100% no-repeat;
+    image-rendering:pixelated;
+    cursor:grab;touch-action:none;
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,.5));
+    will-change:transform;
+  }
+  [data-dsbs-ring][hidden]{display:none;}
+  [data-dsbs-ring][data-dragging="true"]{
+    cursor:grabbing;
+    filter:drop-shadow(0 6px 12px rgba(0,0,0,.6)) brightness(1.1);
+  }
+
+  /* 「某个效果」的占位：戒指在外面时，输入框与头像框镶一圈暖光；收回抽屉就灭。
+   * 开关只认 <html data-dsbs-ring-mode>（不能叫 data-dsbs-ring：戒指本体已经占了那个属性，
+   * querySelector 会先命中 <html>），要换成别的效果就改这两条。 */
+  html[data-dsbs-ring-mode="out"] [data-dsbs-composer]{
+    box-shadow:0 10px 28px rgba(0,0,0,.6), 0 0 24px rgba(255,196,110,.22) !important;
+  }
+  html[data-dsbs-ring-mode="out"] [data-dsbs-faceframe]{
+    box-shadow:0 0 14px rgba(255,196,110,.4);
+  }
 `
 
     /** 插入一张属于本插件的样式表，返回移除函数。 */
@@ -1949,6 +2061,9 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
         ['plate', '[data-dsbs-plate]'],
         ['recapBtn', '[data-dsbs-recap-open]'],
         ['dock', '[data-dsbs-recap-chip]'],
+        // 第 204 轮：抽屉与戒指在不在（真机上这两格有数才说明浮层真的挂上了）
+        ['drawer', '[data-dsbs-drawer]'],
+        ['ring', '[data-dsbs-ring]'],
       ]
       for (const [key, sel] of pairs) {
         try { out[key] = document.querySelectorAll(sel).length } catch { out[key] = -1 }
@@ -4531,6 +4646,577 @@ let repairNote = null
       )
     }
 
+    /* ── 木抽屉与「普利凯特的戒指」（第 204 轮）────────────────────────────
+     *
+     * 两样东西共用一套浮层：抽屉挂在输入框上沿左侧（对话区左缘那一小块），
+     * 戒指是一颗会掉的像素金环。几何和物理全部写成纯函数放在前面，
+     * 真机那套 RAF 只负责取矩形、套结果、动 DOM —— 这样 check_client 能直接喂数。
+     */
+
+    /**
+     * 抽屉的几何：贴在输入框上沿左侧，底边永远压在输入框顶线上。
+     * 只算数不碰 DOM，测试里喂两个矩形就能验。
+     * @param {{x:number,y:number,w:number,h:number}|null} composer rectOf('[data-dsbs-composer]') 那套
+     * @param {boolean} open 拉开还是只露柜面
+     * @param {{width:number,height:number}} viewport
+     */
+    function drawerGeom(composer, open, viewport) {
+      const width = DRAWER.width
+      const height = open ? DRAWER.open : DRAWER.front
+      const vw = (viewport && Number(viewport.width)) || 0
+      const vh = (viewport && Number(viewport.height)) || 0
+      const hasComposer = Boolean(composer && Number(composer.w) > 0 && Number(composer.h) > 0)
+      const baseLeft = hasComposer ? Number(composer.x) : 10
+      const bottom = hasComposer ? Number(composer.y) - DRAWER.gap : vh - 96
+      const maxLeft = vw > width + 8 ? vw - width - 4 : 12
+      const left = Math.max(4, Math.min(maxLeft, baseLeft + 2))
+      return { left, top: bottom - height, width, height, bottom }
+    }
+
+    /**
+     * 抽屉内腔（戒指放进去的地方）：只有拉开时才有意义。
+     * 戒指的中心落在里面就算收进去了。
+     * @param {{left:number,top:number,width:number,height:number}} geom
+     * @param {boolean} open
+     */
+    function drawerCavity(geom, open) {
+      if (!open || !geom) return null
+      const left = geom.left + 6
+      const right = geom.left + geom.width - 6
+      const top = geom.top + 6
+      return { left, top, right, bottom: top + 30 }
+    }
+
+    /**
+     * 戒指的活动范围＝对话区，底部让给输入框。
+     * 对话区取调用方算好的那个大盒子（宿主可能同时挂好几个 data-dsbs-chat）；
+     * 取不到就退回整页。输入框与对话区在水平方向重叠时，底边收到输入框上沿。
+     * @param {{left,top,right,bottom}|null} chat
+     * @param {{left,top,right,bottom}|null} composer
+     * @param {{width:number,height:number}} viewport
+     */
+    function ringBounds(chat, composer, viewport) {
+      const vw = (viewport && Number(viewport.width)) || 0
+      const vh = (viewport && Number(viewport.height)) || 0
+      const pad = 6
+      const w = RING_ART.w * RING_ART.scale
+      const h = RING_ART.h * RING_ART.scale
+      let box = { left: pad, top: pad, right: vw - pad, bottom: vh - pad }
+      if (chat && chat.right - chat.left > 160 && chat.bottom - chat.top > 160) {
+        box = {
+          left: chat.left + pad, top: chat.top + pad, right: chat.right - pad, bottom: chat.bottom - pad,
+        }
+      }
+      if (composer && composer.right > composer.left) {
+        const overlapX = composer.left < box.right && composer.right > box.left
+        const limit = composer.top - pad
+        if (overlapX && limit > box.top + h && limit < box.bottom) box.bottom = limit
+      }
+      if (box.bottom - box.top < h) box.bottom = Math.min(vh - pad, box.top + h)
+      if (box.right - box.left < w) box.right = Math.min(vw - pad, box.left + w)
+      return box
+    }
+
+    /**
+     * 一步物理：重力、水平/垂直阻力、四壁碰撞、落地摩擦。
+     * 返回新状态，不改入参；静止（rest）时直接原样返回，省得每帧都算。
+     * @param {{x:number,y:number,vx:number,vy:number,rest?:boolean}} st
+     * @param {number} dt 秒
+     * @param {{left:number,top:number,right:number,bottom:number}} bounds
+     * @param {{w:number,h:number}} size 显示尺寸（不是原生尺寸）
+     */
+    function ringStep(st, dt, bounds, size) {
+      const w = (size && Number(size.w)) || RING_ART.w * RING_ART.scale
+      const h = (size && Number(size.h)) || RING_ART.h * RING_ART.scale
+      const px = Number(st.x) || 0
+      const py = Number(st.y) || 0
+      let vx = Number(st.vx) || 0
+      let vy = Number(st.vy) || 0
+      const step = Number.isFinite(dt) ? Math.max(0, Math.min(0.05, dt)) : 0
+      if (!step || (st.rest && !vx && !vy)) return { x: px, y: py, vx, vy, rest: Boolean(st.rest) }
+      const p = RING_PHYS
+      vy += p.gravity * step
+      vx *= Math.exp(-p.airX * step)
+      vy *= Math.exp(-p.airY * step)
+      const cap = p.maxSpeed
+      vx = vx > cap ? cap : (vx < -cap ? -cap : vx)
+      vy = vy > cap ? cap : (vy < -cap ? -cap : vy)
+      let x = px + vx * step
+      let y = py + vy * step
+      let rest = false
+      if (x < bounds.left) {
+        x = bounds.left
+        vx = Math.abs(vx) < p.minBounce ? 0 : -vx * p.bounce
+      } else if (x + w > bounds.right) {
+        x = bounds.right - w
+        vx = Math.abs(vx) < p.minBounce ? 0 : -vx * p.bounce
+      }
+      if (y < bounds.top) {
+        y = bounds.top
+        vy = Math.abs(vy) < p.minBounce ? 0 : -vy * p.bounce
+      } else if (y + h > bounds.bottom) {
+        y = bounds.bottom - h
+        if (vy > 0) vy = vy < p.minBounce ? 0 : -vy * p.bounce
+        vx *= Math.exp(-p.ground * step)
+        if (Math.abs(vx) < p.sleep && Math.abs(vy) < p.minBounce) {
+          vx = 0
+          vy = 0
+          rest = true
+        }
+      }
+      return { x, y, vx, vy, rest }
+    }
+
+    /**
+     * 松手时的速度：拿指针轨迹最后一段（至少 12ms 的那一段）换算成 px/s，再夹上限。
+     * 只用最后两个点会太抖（合成事件的 dt 可能是 1ms），所以往前找一个够长的间隔。
+     * @param {Array<{x:number,y:number,t:number}>} samples
+     * @param {number} maxSpeed
+     */
+    function ringThrow(samples, maxSpeed) {
+      const list = Array.isArray(samples)
+        ? samples.filter((s) => s && Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.t))
+        : []
+      if (list.length < 2) return { vx: 0, vy: 0 }
+      const last = list[list.length - 1]
+      let prev = list[0]
+      for (let i = list.length - 2; i >= 0; i -= 1) {
+        if (last.t - list[i].t >= 12) { prev = list[i]; break }
+      }
+      const span = Math.max(8, last.t - prev.t) / 1000
+      const cap = Number(maxSpeed) || RING_PHYS.maxSpeed
+      const clamp = (v) => (v > cap ? cap : (v < -cap ? -cap : v))
+      return { vx: clamp((last.x - prev.x) / span), vy: clamp((last.y - prev.y) / span) }
+    }
+
+    /** 兜底：掉出画面（或边界整个被挪走）时，直接放回活动范围正中。 */
+    function ringRescue(bounds, size) {
+      const w = (size && Number(size.w)) || RING_ART.w * RING_ART.scale
+      const h = (size && Number(size.h)) || RING_ART.h * RING_ART.scale
+      return {
+        x: bounds.left + Math.max(0, (bounds.right - bounds.left - w) / 2),
+        y: bounds.top + Math.max(0, (bounds.bottom - bounds.top - h) / 2),
+        vx: 0,
+        vy: 0,
+        rest: false,
+      }
+    }
+
+    /** 点是否落在矩形里；slack 让抽屉的命中判定宽容一点（像素画太细，别逼人点准）。 */
+    function pointInBox(box, x, y, slack) {
+      if (!box) return false
+      const s = Number(slack) || 0
+      return x >= box.left - s && x <= box.right + s && y >= box.top - s && y <= box.bottom + s
+    }
+
+    /** 当前这套浮层（抽屉 + 戒指）；没起就是 null。 */
+    let ringStage = null
+
+    /**
+     * 起「抽屉 + 戒指」。返回的对象同时也被 API 与卸载路径用：
+     * `dispose()` 全拆，`state` 是活着的状态（模式/开合/位置）。
+     */
+    function startRingStage() {
+      if (ringStage) return ringStage
+      if (typeof document === 'undefined' || !document.body) return null
+      const requestFrame = (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function')
+        ? (cb) => window.requestAnimationFrame(cb)
+        : (cb) => setTimeout(() => cb(Date.now()), 16)
+      const cancelFrame = (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function')
+        ? (id) => window.cancelAnimationFrame(id)
+        : (id) => clearTimeout(id)
+      const clock = () => ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now())
+      const viewport = () => ({
+        width: (typeof window !== 'undefined' && window.innerWidth) || 1280,
+        height: (typeof window !== 'undefined' && window.innerHeight) || 800,
+      })
+      const boxOf = (node) => {
+        try {
+          const r = node.getBoundingClientRect()
+          if (!r || r.width < 2 || r.height < 2) return null
+          return {
+            left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height,
+          }
+        } catch {
+          return null
+        }
+      }
+      const composerRect = () => {
+        try {
+          const node = document.querySelector('[data-dsbs-composer]')
+          if (!node) return null
+          const r = node.getBoundingClientRect()
+          if (!r || r.width < 2 || r.height < 2) return null
+          return { x: r.left, y: r.top, w: r.width, h: r.height }
+        } catch {
+          return null
+        }
+      }
+      /** 对话区：宿主同时挂好几个 data-dsbs-chat，取面积最大的那个（真正在滚的输出区）。 */
+      const chatRect = () => {
+        let best = null
+        try {
+          for (const node of document.querySelectorAll('[data-dsbs-chat]')) {
+            const box = boxOf(node)
+            if (!box) continue
+            if (!best || box.width * box.height > best.width * best.height) best = box
+          }
+        } catch { /* 选择器不支持就退回整页 */ }
+        return best
+      }
+
+      /* DOM：抽屉（柜面 + 内腔）与戒指各挂一层，都在 body 上 */
+      const root = document.createElement('div')
+      root.setAttribute('data-dsbs-drawer', '')
+      root.setAttribute('data-open', 'false')
+      root.setAttribute('data-stored', 'false')
+      const shell = document.createElement('div')
+      shell.setAttribute('data-dsbs-drawer-body', '')
+      const cavity = document.createElement('div')
+      cavity.setAttribute('data-dsbs-drawer-cavity', '')
+      const seat = document.createElement('div')
+      seat.setAttribute('data-dsbs-drawer-seat', '')
+      cavity.appendChild(seat)
+      const face = document.createElement('div')
+      face.setAttribute('data-dsbs-drawer-face', '')
+      const knob = document.createElement('div')
+      knob.setAttribute('data-dsbs-drawer-knob', '')
+      const label = document.createElement('span')
+      label.setAttribute('data-dsbs-drawer-label', '')
+      label.textContent = '普利凯特戒'
+      face.appendChild(knob)
+      face.appendChild(label)
+      shell.appendChild(cavity)
+      shell.appendChild(face)
+      root.appendChild(shell)
+      const ringEl = document.createElement('div')
+      ringEl.setAttribute('data-dsbs-ring', '')
+      ringEl.setAttribute('hidden', '')
+      root.setAttribute('title', '普利凯特的戒指')
+      document.body.appendChild(root)
+      document.body.appendChild(ringEl)
+
+      const size = { w: RING_ART.w * RING_ART.scale, h: RING_ART.h * RING_ART.scale }
+      const state = {
+        mode: 'stored',
+        open: false,
+        geom: drawerGeom(null, false, viewport()),
+        pos: { x: 0, y: 0, vx: 0, vy: 0, rest: true },
+        drag: null,
+        outSince: 0,
+      }
+
+      const paintDrawer = () => {
+        if (!root.hasAttribute('data-ready')) {
+          // 头一次摆位别带过渡，下一帧再打开（否则会从 (0,0) 滑过来）
+          requestFrame(() => root.setAttribute('data-ready', 'true'))
+        }
+        root.style.left = `${state.geom.left}px`
+        root.style.top = `${state.geom.top}px`
+        root.style.width = `${state.geom.width}px`
+        root.style.height = `${state.geom.height}px`
+      }
+      const paintRing = () => {
+        ringEl.style.transform = `translate3d(${Math.round(state.pos.x)}px,${Math.round(state.pos.y)}px,0)`
+      }
+      const paintMode = () => {
+        const docEl = document.documentElement
+        if (docEl) docEl.setAttribute('data-dsbs-ring-mode', state.mode)
+        const stored = state.mode === 'stored'
+        root.setAttribute('data-stored', stored ? 'true' : 'false')
+        if (stored) ringEl.setAttribute('hidden', '')
+        else ringEl.removeAttribute('hidden')
+      }
+
+      let raf = 0
+      let lastT = 0
+      let alive = true
+
+      const needsFrames = () => alive && (state.mode === 'out' || Boolean(state.drag))
+
+      const tick = () => {
+        raf = 0
+        if (!alive) return
+        const t = clock()
+        const dt = lastT ? (t - lastT) / 1000 : 1 / 60
+        lastT = t
+        if (!root.isConnected) {
+          try { document.body.appendChild(root) } catch { /* 忽略 */ }
+        }
+        if (!ringEl.isConnected) {
+          try { document.body.appendChild(ringEl) } catch { /* 忽略 */ }
+        }
+        state.geom = drawerGeom(composerRect(), state.open, viewport())
+        paintDrawer()
+        if (state.mode === 'out') {
+          const bounds = ringBounds(chatRect(), (() => {
+            const c = composerRect()
+            return c ? { left: c.x, top: c.y, right: c.x + c.w, bottom: c.y + c.h } : null
+          })(), viewport())
+          if (!state.drag) state.pos = ringStep(state.pos, dt, bounds, size)
+          // 边界被窗口/侧栏改小后，静止的戒指可能落在外面：先夹回来，夹不动就等兜底
+          const clamped = {
+            x: Math.min(Math.max(state.pos.x, bounds.left), Math.max(bounds.left, bounds.right - size.w)),
+            y: Math.min(Math.max(state.pos.y, bounds.top), Math.max(bounds.top, bounds.bottom - size.h)),
+            vx: state.pos.vx,
+            vy: state.pos.vy,
+            rest: state.pos.rest,
+          }
+          state.pos = clamped
+          paintRing()
+          const cav = drawerCavity(state.geom, state.open)
+          const cx = state.pos.x + size.w / 2
+          const cy = state.pos.y + size.h / 2
+          if (cav && pointInBox(cav, cx, cy, 2) && !state.drag) {
+            storeRing()
+          } else {
+            const outside = cx < bounds.left - 8 || cx > bounds.right + 8 || cy < bounds.top - 8 || cy > bounds.bottom + 8
+            if (outside) {
+              if (!state.outSince) state.outSince = t
+              else if (t - state.outSince > 1200) {
+                state.pos = ringRescue(bounds, size)
+                state.outSince = 0
+                paintRing()
+                reportDiag('ring', 'rescue')
+              }
+            } else if (state.outSince) state.outSince = 0
+          }
+        }
+        if (needsFrames() && !raf) raf = requestFrame(tick)
+      }
+
+      const wake = () => {
+        lastT = 0
+        if (!raf && alive) raf = requestFrame(tick)
+      }
+
+      function setOpen(next) {
+        const value = Boolean(next)
+        if (state.open === value) return state.open
+        state.open = value
+        root.setAttribute('data-open', value ? 'true' : 'false')
+        state.geom = drawerGeom(composerRect(), state.open, viewport())
+        paintDrawer()
+        wake()
+        reportDiag('drawer', value ? 'open' : 'close')
+        return state.open
+      }
+
+      let closeTimer = 0
+      const cancelClose = () => {
+        if (closeTimer) {
+          clearTimeout(closeTimer)
+          closeTimer = 0
+        }
+      }
+      const scheduleClose = () => {
+        cancelClose()
+        closeTimer = setTimeout(() => {
+          closeTimer = 0
+          if (state.drag) return
+          const cav = drawerCavity(state.geom, true)
+          const cx = state.pos.x + size.w / 2
+          const cy = state.pos.y + size.h / 2
+          const near = state.mode === 'out' && cav && pointInBox(cav, cx, cy, 26)
+          if (near) return
+          setOpen(false)
+        }, 260)
+      }
+
+      function storeRing() {
+        if (state.mode === 'stored') return false
+        state.mode = 'stored'
+        state.pos = { ...state.pos, vx: 0, vy: 0, rest: true }
+        state.outSince = 0
+        paintMode()
+        writeStore(RING_KEY, 'stored')
+        reportDiag('ring', 'store')
+        return true
+      }
+
+      /**
+       * 把戒指拿出来（丢在 (x,y) 处，坐标是视口坐标）。
+       * 不传就落在活动范围中线、抽屉右边一点。
+       */
+      function takeRing(x, y) {
+        const bounds = ringBounds(chatRect(), (() => {
+          const c = composerRect()
+          return c ? { left: c.x, top: c.y, right: c.x + c.w, bottom: c.y + c.h } : null
+        })(), viewport())
+        const target = Number.isFinite(x) && Number.isFinite(y)
+          ? { x: x - size.w / 2, y: y - size.h / 2 }
+          : {
+            x: bounds.left + Math.max(0, (bounds.right - bounds.left - size.w) / 2),
+            y: bounds.top + Math.max(0, (bounds.bottom - bounds.top - size.h) / 2),
+          }
+        state.pos = {
+          x: Math.min(Math.max(target.x, bounds.left), Math.max(bounds.left, bounds.right - size.w)),
+          y: Math.min(Math.max(target.y, bounds.top), Math.max(bounds.top, bounds.bottom - size.h)),
+          vx: 0,
+          vy: 0,
+          rest: false,
+        }
+        state.mode = 'out'
+        state.outSince = 0
+        paintMode()
+        paintRing()
+        writeStore(RING_KEY, 'out')
+        reportDiag('ring', 'take')
+        wake()
+        return true
+      }
+
+      /* —— 指针：进抽屉区域拉开、离开缩回 —— */
+      const onEnter = () => {
+        cancelClose()
+        setOpen(true)
+      }
+      const onLeave = () => {
+        if (state.drag) return
+        scheduleClose()
+      }
+      root.addEventListener('pointerenter', onEnter)
+      root.addEventListener('pointerleave', onLeave)
+      // 触屏没有 hover：点柜面直接开合
+      root.addEventListener('click', () => {
+        if (state.drag) return
+        setOpen(!state.open)
+      })
+
+      /* —— 拖动：按住戒指跟着指针走，松手按轨迹速度抛出去 —— */
+      const samples = []
+      const hookDoc = (type, fn, opts) => {
+        try { document.addEventListener(type, fn, opts) } catch { /* 忽略 */ }
+      }
+      const unhookDoc = (type, fn, opts) => {
+        try { document.removeEventListener(type, fn, opts) } catch { /* 忽略 */ }
+      }
+      function onDragMove(event) {
+        if (!state.drag) return
+        const t = clock()
+        samples.push({ x: event.clientX, y: event.clientY, t })
+        while (samples.length > 12) samples.shift()
+        const bounds = ringBounds(chatRect(), (() => {
+          const c = composerRect()
+          return c ? { left: c.x, top: c.y, right: c.x + c.w, bottom: c.y + c.h } : null
+        })(), viewport())
+        const want = {
+          x: event.clientX - state.drag.dx,
+          y: event.clientY - state.drag.dy,
+        }
+        state.pos = {
+          x: Math.min(Math.max(want.x, bounds.left), Math.max(bounds.left, bounds.right - size.w)),
+          y: Math.min(Math.max(want.y, bounds.top), Math.max(bounds.top, bounds.bottom - size.h)),
+          vx: 0,
+          vy: 0,
+          rest: false,
+        }
+        // 拖到抽屉附近就把抽屉拉开：不然戒指永远放不进去
+        const near = state.geom && pointInBox(
+          { left: state.geom.left - 18, right: state.geom.left + state.geom.width + 18, top: state.geom.top - 26, bottom: state.geom.bottom + 10 },
+          event.clientX, event.clientY, 0,
+        )
+        if (near) { cancelClose(); setOpen(true) }
+        paintRing()
+      }
+      function endDrag() {
+        if (!state.drag) return
+        const thrown = ringThrow(samples, RING_PHYS.maxSpeed)
+        state.drag = null
+        ringEl.removeAttribute('data-dragging')
+        ringEl.style.pointerEvents = ''
+        state.pos = { ...state.pos, vx: thrown.vx, vy: thrown.vy, rest: false }
+        samples.length = 0
+        unhookDoc('pointermove', onDragMove)
+        unhookDoc('pointerup', endDrag)
+        unhookDoc('pointercancel', endDrag)
+        wake()
+        scheduleClose()
+        reportDiag('ring', 'drop')
+      }
+      function beginDrag(event) {
+        if (state.mode !== 'out') return
+        cancelClose()
+        state.drag = {
+          dx: event.clientX - state.pos.x,
+          dy: event.clientY - state.pos.y,
+        }
+        samples.length = 0
+        samples.push({ x: event.clientX, y: event.clientY, t: clock() })
+        state.pos = { ...state.pos, vx: 0, vy: 0, rest: false }
+        ringEl.setAttribute('data-dragging', 'true')
+        try { ringEl.style.pointerEvents = 'none' } catch { /* 忽略 */ }
+        hookDoc('pointermove', onDragMove)
+        hookDoc('pointerup', endDrag)
+        hookDoc('pointercancel', endDrag)
+        if (typeof event.preventDefault === 'function') event.preventDefault()
+        try { if (ringEl.setPointerCapture) ringEl.setPointerCapture(event.pointerId) } catch { /* 忽略 */ }
+        wake()
+      }
+      ringEl.addEventListener('pointerdown', beginDrag)
+
+      /* 抽屉里躺着戒指时，按一下内腔把它拿出来（放到对话区中间偏上） */
+      cavity.addEventListener('pointerdown', (event) => {
+        if (state.mode !== 'stored') return
+        if (typeof event.preventDefault === 'function') event.preventDefault()
+        takeRing(event.clientX, event.clientY - 40)
+        beginDrag(event)
+      })
+
+      /* —— 窗口动了就重算：抽屉的高度跟着输入框走，不能缓存 —— */
+      const onWin = () => wake()
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('resize', onWin)
+        window.addEventListener('scroll', onWin, true)
+      }
+
+      // 初始状态：上次收在抽屉里就还收着，上次掉在外面就摆回中间
+      const saved = readStore(RING_KEY)
+      if (saved === 'out') {
+        state.mode = 'out'
+        state.open = false
+        state.geom = drawerGeom(composerRect(), false, viewport())
+        paintMode()
+        takeRing()
+      } else {
+        state.mode = 'stored'
+        state.geom = drawerGeom(composerRect(), false, viewport())
+        paintMode()
+        paintDrawer()
+      }
+      wake()
+
+      ringStage = {
+        state,
+        get mode() { return state.mode },
+        setOpen,
+        takeRing,
+        storeRing,
+        geom: () => state.geom,
+        capture: () => ({ mode: state.mode, open: state.open, x: Math.round(state.pos.x), y: Math.round(state.pos.y) }),
+        dispose() {
+          alive = false
+          cancelClose()
+          if (raf) cancelFrame(raf)
+          raf = 0
+          unhookDoc('pointermove', onDragMove)
+          unhookDoc('pointerup', endDrag)
+          unhookDoc('pointercancel', endDrag)
+          if (typeof window !== 'undefined' && window.removeEventListener) {
+            window.removeEventListener('resize', onWin)
+            window.removeEventListener('scroll', onWin, true)
+          }
+          for (const node of [root, ringEl]) {
+            if (node && node.parentNode) node.parentNode.removeChild(node)
+          }
+          const docEl = document.documentElement
+          if (docEl) docEl.removeAttribute('data-dsbs-ring-mode')
+          ringStage = null
+        },
+      }
+      return ringStage
+    }
+
     /* ── 插件对象 ─────────────────────────────────────────────────────── */
     return {
       inject: ['slots'],
@@ -4875,6 +5561,16 @@ let repairNote = null
               return panesEnabled
             },
 
+            /* —— 木抽屉与戒指（第 204 轮）—— */
+            /** 现在戒指在哪：`stored` 收在抽屉里 / `out` 掉在外面，附带抽屉开合与坐标。 */
+            ringState: () => (ringStage ? ringStage.capture() : { mode: 'stored', open: false, x: 0, y: 0 }),
+            /** 把戒指拿出来丢在 (x,y)（视口坐标，省略就放中间）。 */
+            takeRing: (x, y) => (ringStage ? ringStage.takeRing(x, y) : false),
+            /** 把戒指收回抽屉（会顺手关掉那个占位效果）。 */
+            storeRing: () => (ringStage ? ringStage.storeRing() : false),
+            /** 手动拉开/收起抽屉；不传参就当开关用。 */
+            drawer: (open) => (ringStage ? ringStage.setOpen(typeof open === 'boolean' ? open : !ringStage.state.open) : false),
+
             /* —— 变更订阅 —— */
             /** 订阅任意状态变化（头像/皮肤）；返回退订函数。 */
             onChange: (fn) => (typeof fn === 'function' ? subscribe(() => fn({
@@ -4944,6 +5640,20 @@ let repairNote = null
           return () => { console.error = original }
         }, `${PKG}: console hook`)
         reportDiag('apply-stage', 'consolehook')
+
+        /* 3.95) 木抽屉与「普利凯特的戒指」：body 级浮层，跟皮肤无关，单独起一段 */
+        ctx.effect(() => {
+          let stage = null
+          try {
+            stage = startRingStage()
+          } catch (err) {
+            reportDiag('ring-error', String((err && err.message) || err).slice(0, 200))
+          }
+          return () => {
+            try { if (stage) stage.dispose() } catch { /* 拆不掉也不该挡住卸载 */ }
+          }
+        }, `${PKG}: ring drawer`)
+        reportDiag('apply-stage', 'ring-drawer')
 
         reportDiag('apply-stage', 'before-slot')
 

@@ -54,6 +54,12 @@ const SUITES = [
     covers: '无头 Edge 里真跑 focusDescriptor/focusPolicy/stopIdOf（真 activeElement/contains/contenteditable）',
   },
   {
+    key: 'ring',
+    title: '真浏览器抽屉',
+    script: join(HERE, 'check_ring_dom.mjs'),
+    covers: '无头 Edge 里真跑 startRingStage：悬停开合、按住内腔取戒指、拖动、重力、落盘、卸载',
+  },
+  {
     key: 'data',
     title: '数据一致性',
     script: join(HERE, 'check_data.mjs'),

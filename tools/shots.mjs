@@ -39,10 +39,13 @@ function grabTemplate(marker) {
     out += ch
     i += 1
   }
-  // 模板里的 ${FRAME_URI} / ${PATTERN_URI} 换成真实 data URI
-  const frameUri = (src.match(/const FRAME_URI = '([^']+)'/) || [])[1]
-  const patternUri = (src.match(/const PATTERN_URI = '([^']+)'/) || [])[1]
-  return out.replace(/\$\{FRAME_URI\}/g, frameUri || '').replace(/\$\{PATTERN_URI\}/g, patternUri || '')
+  // 模板里的 ${…_URI} 换成真实 data URI（第 204 轮多了戒指与木纹两个）
+  const uri = (name) => (src.match(new RegExp(`const ${name} = '([^']+)'`)) || [])[1] || ''
+  return out
+    .replace(/\$\{FRAME_URI\}/g, uri('FRAME_URI'))
+    .replace(/\$\{PATTERN_URI\}/g, uri('PATTERN_URI'))
+    .replace(/\$\{RING_URI\}/g, uri('RING_URI'))
+    .replace(/\$\{WOOD_URI\}/g, uri('WOOD_URI'))
 }
 
 const CSS = grabTemplate('const CSS = `')
@@ -277,6 +280,36 @@ const pickerResizeBody = [
   })
   .join('')
 
+/* ── 第 204 轮：木抽屉与戒指 ──────────────────────────────────────── */
+/** 一只抽屉：open 时连内腔一起拉开，stored 时内腔里躺着戒指。 */
+const drawer = ({ left, bottom, open, stored }) => {
+  const height = open ? 62 : 20
+  return `
+  <div data-dsbs-drawer data-open="${open ? 'true' : 'false'}" data-stored="${stored ? 'true' : 'false'}"
+       style="left:${left}px;top:${bottom - height}px;width:108px;height:${height}px">
+    <div data-dsbs-drawer-body>
+      ${open ? '<div data-dsbs-drawer-cavity><div data-dsbs-drawer-seat></div></div>' : ''}
+      <div data-dsbs-drawer-face><div data-dsbs-drawer-knob></div><span data-dsbs-drawer-label>普利凯特戒</span></div>
+    </div>
+  </div>`
+}
+
+/** 抽屉三态 + 一枚落在界面上的戒指，用来看木纹、内腔、暖光与像素缩放。 */
+const drawerBody = `
+<div style="position:relative;height:100%">
+  <div data-dsbs-composer style="position:absolute;left:20px;top:96px;width:600px;height:150px">
+    <div data-dsbs-face><div data-dsbs-faceframe><img src="${face('g001')}"></div></div>
+    <div data-dsbs-plate>爱丽丝·利德尔</div>
+    <button data-dsbs-recap-open>点评</button>
+    <div style="padding-left:112px;padding-top:26px;color:#e9d9cd;font-size:15px">发消息或创建任务</div>
+  </div>
+  ${drawer({ left: 22, bottom: 94, open: false, stored: false })}
+  ${drawer({ left: 150, bottom: 94, open: true, stored: false })}
+  ${drawer({ left: 278, bottom: 94, open: true, stored: true })}
+  <div data-dsbs-ring style="transform:translate(430px,150px)"></div>
+  <div data-dsbs-ring data-dragging="true" style="transform:translate(500px,190px)"></div>
+</div>`
+
 const scenes = {
   composer: [wrap(composerBody, 700, 190), 700, 190],
   'composer-light': [wrap(composerBody, 700, 190, { scheme: 'light' }), 700, 190],
@@ -327,9 +360,11 @@ const scenes = {
   }), 590, 550],
   'picker-empty': [wrap(pickerEmptyBody, 790, 550), 790, 550],
   'picker-external': [wrap(pickerExternalBody, 790, 460), 790, 460],
-  chat: [wrap(chatBody, 700, 470, { css: FENCE_CSS }), 700, 470],
-  'chat-rich': [wrap(chatRichBody, 700, 460), 700, 460],
+  chat: [wrap(chatBody, 700, 470, { css: FENCE_CSS }), 700, 470],  'chat-rich': [wrap(chatRichBody, 700, 460), 700, 460],
   'chat-light': [wrap(chatBody, 700, 470, { scheme: 'light', css: FENCE_CSS }), 700, 470],
+  // 第 204 轮：木抽屉三态（缩回 / 拉开 / 收着戒指）与两枚戒指（静置 / 拖动中）
+  drawer: [wrap(drawerBody, 640, 260), 640, 260],
+  'drawer-light': [wrap(drawerBody, 640, 260, { scheme: 'light' }), 640, 260],
 }
 
 const only = (() => {
