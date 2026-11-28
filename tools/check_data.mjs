@@ -2202,6 +2202,9 @@ for (const row of rows) {
   const withAlias = Object.entries(cards91).filter(([n, c]) => n !== '_meta' && Array.isArray(c.aliases) && c.aliases.length);
   const bad91 = withAlias.filter(([n, c]) => !c.aliases.every((a) => a && a !== n && String(a).trim().length >= 2));
   check('第 91 轮：别名非空、不是自己的名字、至少两个字', bad91.length === 0, bad91.map(([n]) => n).join(','));
+  // 第 198 轮：原来 30 条别名里有 17 条只是 title 或键名的复述（搜索串本来就有，
+  // 读者在卡上也已经看见），别名栏退化成 title 的复读。删掉后有余名的卡 22 -> 11 张、
+  // 条目 30 -> 15 条，两处棘轮同步下调（留下的每一条都得是 title 之外的新名字）。
   check('第 91 轮：别名覆盖不少于 15 张卡', withAlias.length >= 15, `${withAlias.length}`);
   const cnt91 = (page91.match(/class="alias"/g) || []).length;
   check('第 91 轮：页面上逐卡渲染了别名', cnt91 === withAlias.length && cnt91 >= 15, `页面 ${cnt91} / 应有 ${withAlias.length}`);
@@ -2364,9 +2367,12 @@ for (const row of rows) {
   for (const ch of chunks98) {
     const m = ch.match(/data-q="([^"]*)"/)
     if (!m) continue
+    // 第 198 轮：原来是 startsWith(名字)，于是前缀相同的名字会把搜索串记到错的人头上
+    // （「山眠」吃掉了「山眠（二）」那张卡的 q，现在靠 sheet 里也含「眠り鼠」才没红）。
+    // 搜索串是「名字 风格 头衔 …」用空格拼的，所以要求名字后面紧跟一个空格。
     for (const [name] of Object.entries(INDEX98)) {
       if (name === '_meta') continue
-      if (m[1].toLowerCase().startsWith(String(name).toLowerCase())) { qByName98[name] = m[1].toLowerCase(); break }
+      if (m[1].toLowerCase().startsWith(String(name).toLowerCase() + ' ')) { qByName98[name] = m[1].toLowerCase(); break }
     }
   }
   const missAlias98 = []
@@ -3521,8 +3527,12 @@ if (process.env.SKIP149 !== "1") {
   check('第 181 轮：voice 里的句长与问句断言必须与台词实测统计相符', bad181.length === 0 && checked181 >= 22, checked181 + ' 条 / 不符 ' + bad181.length + ' 条 | ' + bad181.slice(0, 5).join(' | '))
   // ── 第 182 轮：aliases（别名）必须能在某处找到出处 ──
   // 别名是给称呼和检索用的短名单。只存在于作者脑子里的名字，读者搜不到、也验证不了。
-  // 合规出处：本卡未遮蔽台词 / 本卡 community+notes / title / sheet（游戏内日文名）/ 全库他人台词。
-  // title 复述型别名（如「森林里的猎人」）不算错——它复述的是卡面已有的头衔，所以 title 进池。
+  // 合规出处：本卡未遮蔽台词 / 本卡 community+notes / title / sheet（游戏内日文名）/ 全库他人台词 /
+  // 旁白与合集档。title 复述型别名（如「森林里的猎人」）不算错——它复述的是卡面已有的头衔。
+  // 第 198 轮试过把 title 从池子里拿掉，结论是拿不掉：别名同时是关系计数用的「称呼词表」，
+  // 「白兔」「列车长」「公爵夫人」这类只在 title 里出现的名字，一旦按 title 复述判成冗余删掉，
+  // 关系边会从 122 掉到 115（详见 DETAIL 第 198 轮）。旁白与合集档是这一轮补进池子的：
+  // 它们不是角色、进不了 LINE_DATA，但全名与旧译名常常只在那儿出现。
   const T2S182 = {
     ...T2S179,
     '愛': '爱', '絲': '丝', '達': '达', '烏': '乌', '獵': '猎', '藥': '药',
@@ -3530,6 +3540,14 @@ if (process.env.SKIP149 !== "1") {
     '貴': '贵', '婦': '妇', '貝': '贝', '爾': '尔', '雙': '双', 'ト': 'ト',
   }
   const t2s182 = (s) => String(s || '').replace(/[\u4e00-\u9fff]/g, (ch) => T2S182[ch] || ch)
+  // 第 198 轮：旁白与合集档是从台词目录直接读的（不在 lines.html 的 LINE_DATA 里）。
+  const NARR182 = (() => {
+    const parts = []
+    for (const f of ['旁白.md', '_其他角色.md']) {
+      try { parts.push(readFileSync(join(LINES_DIR, f), 'utf8')) } catch (e) { /* 缺档就少一份出处 */ }
+    }
+    return t2s182(norm173(parts.join('\n')))
+  })()
   const bad182 = []
   let checked182 = 0
   for (const n of Object.keys(cards173)) {
@@ -3546,7 +3564,7 @@ if (process.env.SKIP149 !== "1") {
     const others182 = Object.keys(cards173)
       .filter((k) => k !== n)
       .map((k) => clean173[k])
-      .join('')
+      .join('') + NARR182
     for (const a of al) {
       const na = t2s182(norm173(a))
       if (!na) continue
@@ -3555,7 +3573,7 @@ if (process.env.SKIP149 !== "1") {
       bad182.push(n + ':' + a)
     }
   }
-  check('第 182 轮：aliases 里的每个别名都必须能在台词、社区材料、title、sheet 或他人台词里找到', bad182.length === 0 && checked182 >= 20, checked182 + ' 条 / 不符 ' + bad182.length + ' 条 | ' + bad182.slice(0, 5).join(' | '))
+  check('第 182 轮：aliases 里的每个别名都必须能在台词、社区材料、title、sheet、他人台词或旁白里找到', bad182.length === 0 && checked182 >= 20, checked182 + ' 条 / 不符 ' + bad182.length + ' 条 | ' + bad182.slice(0, 5).join(' | '))
 }
 
 // ── 第 183 轮：keywords / worldterms 的次数与自洽性，以及空栏必须有说明 ──
@@ -4242,6 +4260,109 @@ try {
     `链接 ${urlRows197.length} 条 / 去重 ${urlUniq197} / 域名 ${host197.size} | ${bad197d.slice(0, 2).join(' ; ')}`)
 } catch (error) {
   check('第 197 轮闸', false, String(error && error.message))
+}
+
+// ── 第 198 轮：名字属于谁 ──
+// 一个名字只能属于一张卡。键名、title 的每一段、别名、sheet 全部归一化后放进同一张表里，
+// 撞了就要么改名、要么在下面登记理由。括号不剥——「山眠（二）」的括号是形态标记，
+// 剥掉它就和「山眠」撞在一起，那是自找的假阳性。
+// 白名单说明：「千面之神的一面」是设定本身给的共同头衔（奈亚借爱丽丝的脸走进这个故事），
+// 两张卡的 relations 里也写着「同一具面孔的两面」，这不是笔误。
+try {
+  const cards198 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const nm198 = (s) => String(s || '')
+    .replace(/[\s\u3000]+/g, '')
+    .replace(/[·・／/]/g, '')
+    .toLowerCase()
+  const SHARED198 = {
+    '千面之神的一面': ['奈亚·拉托提普', '爱丽丝·利德尔'],
+  }
+  const owner198 = new Map()
+  const add198 = (key, card) => {
+    if (!key) return
+    if (!owner198.has(key)) owner198.set(key, new Set())
+    owner198.get(key).add(card)
+  }
+  for (const [name, card] of Object.entries(cards198)) {
+    if (name === '_meta') continue
+    add198(nm198(name), name)
+    for (const seg of String(card.title || '').split(/[\/／]/)) add198(nm198(seg), name)
+    for (const a of (card.aliases || [])) {
+      // 第 158 轮：以 (? 开头的是护栏正则，不是名字
+      if (String(a).startsWith('(?')) continue
+      add198(nm198(a), name)
+    }
+    add198(nm198(card.sheet), name)
+  }
+  const bad198a = []
+  for (const [key, set] of owner198) {
+    if (set.size < 2) continue
+    const allow = SHARED198[key]
+    if (allow && allow.length === set.size && allow.every((n) => set.has(n))) continue
+    bad198a.push(`${key} -> ${[...set].join(' / ')}`)
+  }
+  check('第 198 轮：同一个名字只属于一张卡（键名 / title 段 / 别名 / sheet）',
+    bad198a.length === 0 && owner198.size >= 160,
+    `名字 ${owner198.size} 个 / 撞 ${bad198a.length} 个 | ${bad198a.slice(0, 3).join(' ; ')}`)
+
+  const sheets198 = Object.entries(cards198).filter(([n]) => n !== '_meta').map(([, c]) => nm198(c.sheet))
+  const dupSheet198 = sheets198.length - new Set(sheets198).size
+  check('第 198 轮：sheet（游戏内日文名）49 张各不同',
+    dupSheet198 === 0 && sheets198.length === 49 && sheets198.every((s) => s),
+    `${sheets198.length} 张 / 重复 ${dupSheet198}`)
+
+  // 别名里不许藏另一张卡的键名：称呼词表是按子串数进关系的，藏一个别卡的名字，
+  // 会把「提到那张卡」的台词算到自己头上。
+  // 白名单：「罗丽娜姐姐」「罗丽娜·利德尔」这两个别名里的「罗丽娜」确实指长女
+  // （台词原文「这栋房子里除了伊迪丝和罗丽娜姐姐」「长女罗丽娜・利德尔」），
+  // 而且「姐姐」与「·利德尔」正是让它们与心脏女王分开的部分。
+  const ALIAS_KEY198 = {
+    '罗莉娜（长女）': ['罗丽娜姐姐', '罗丽娜·利德尔'],
+  }
+  const names198 = Object.keys(cards198).filter((n) => n !== '_meta')
+  const bad198d = []
+  let cross198 = 0
+  for (const [name, card] of Object.entries(cards198)) {
+    if (name === '_meta') continue
+    const allow = new Set(ALIAS_KEY198[name] || [])
+    for (const a of (card.aliases || [])) {
+      if (String(a).startsWith('(?') || allow.has(String(a))) continue
+      const other = names198.find((k) => k !== name && String(a).includes(k))
+      if (other) { bad198d.push(`${name}:${a} 含 ${other}`); continue }
+      cross198 += 1
+    }
+  }
+  check('第 198 轮：别名里不许藏另一张卡的键名',
+    bad198d.length === 0 && cross198 >= 30,
+    `别名 ${cross198} 条 / 越界 ${bad198d.length} 条 | ${bad198d.slice(0, 3).join(' ; ')}`)
+
+  // rekowiki 语料的键就是卡名，只有两处例外：心脏女王在 harvest_reko.py 里写的是
+  // 「罗莉娜」（wiki 标题却是「心臟女王羅麗娜」），以及「普利凯特」在 49 张卡里没有对应角色。
+  // 这两处与 tools/build_personas.py 的 REKO_KEY_198 是同一张表，改一边就得改另一边。
+  const REKO_BRIDGE198 = { '罗莉娜': '罗丽娜', '普利凯特': '' }
+  let key198 = 0
+  let bridge198 = 0
+  const bad198c = []
+  let reko198 = {}
+  try {
+    reko198 = readJson(join(PKG, 'tools', '_reko_sections.json'))
+  } catch (e) {
+    bad198c.push('读不到 tools/_reko_sections.json')
+  }
+  const nameSet198 = new Set(names198)
+  for (const key of Object.keys(reko198)) {
+    key198 += 1
+    if (nameSet198.has(key)) continue
+    const mapped = REKO_BRIDGE198[key]
+    if (mapped === undefined) { bad198c.push(`${key} 没有对应卡也没登记`); continue }
+    if (mapped && !nameSet198.has(mapped)) { bad198c.push(`${key} 登记到不存在的卡 ${mapped}`); continue }
+    bridge198 += 1
+  }
+  check('第 198 轮：rekowiki 语料的键都对得上卡名或登记在桥表里',
+    bad198c.length === 0 && key198 === 32 && bridge198 === 2,
+    `语料键 ${key198} 个 / 桥 ${bridge198} 个 | ${bad198c.slice(0, 3).join(' ; ')}`)
+} catch (error) {
+  check('第 198 轮闸', false, String(error && error.message))
 }
 
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)

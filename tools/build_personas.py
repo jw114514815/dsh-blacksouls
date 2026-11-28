@@ -45,6 +45,12 @@ CJK = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff]")
 QUOTE_PUNC = u" \u3000,，.。;；:：!！?？、·・~～…‥「」『』()（）[]【】<>《》\"'“”‘’-—ー"
 REKO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_reko_sections.json")
 COLS195 = ("consensus", "dispute", "mechanics")
+# 第 198 轮：语料是用 wiki 的中文标题当键的，有两处对不上卡名。
+# 「罗莉娜」是 harvest_reko.py 里给心脏女王写的中文键（wiki 标题是「心臟女王羅麗娜」），
+# 卡名却是「罗丽娜」；不接这一层，女王的三栏条目就只能靠全库回退命中，
+# 「本卡逐字命中」与「跨卡命中」分不开（第 195 轮的分类账会少算本卡 3 条）。
+# 另一头「普利凯特」在 49 张卡里没有对应角色，登记成空值，别让它变成假命中。
+REKO_KEY_198 = {"罗莉娜": "罗丽娜", "普利凯特": ""}
 _REKO_CACHE = {}
 
 
@@ -66,7 +72,9 @@ def reko_lines():
         if not isinstance(val, dict):
             continue
         lines = [norm_quote(x) for x in (val.get("lines") or []) if str(x).strip()]
-        per_card[key] = lines
+        card = REKO_KEY_198.get(key, key)
+        if card:
+            per_card.setdefault(card, []).extend(lines)
         allx.extend(lines)
     _REKO_CACHE["per_card"] = per_card
     _REKO_CACHE["all"] = allx
