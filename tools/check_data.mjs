@@ -3104,7 +3104,7 @@ if (process.env.SKIP149 !== "1") {
     "\u79d8\u5904", "\u80a1\u95f4", "\u3007\u9e21", "\u62d4\u51fa\u6765", "\u4eb2\u70ed\u751c\u871c"];
   const fields = ["story", "core", "voice", "toUser", "taboo", "identity", "battle", "title",
     "storyNote", "coreNote", "battleNote", "tabooNote", "toUserNote", "keywordsNote", "mirrorNote",
-    "storyBasisNote", "confidenceWhy"];
+    "storyBasisNote", "confidenceWhy", "nameRule"];
   const bad = [];
   const scan = (where, text) => {
     const t = String(text == null ? "" : text);
@@ -4596,6 +4596,57 @@ try {
     `切片 ${slice201} 条 / 切断 ${bad201b.length} 条 | ${bad201b.slice(0, 2).join(' ; ')}`)
 } catch (error) {
   check('第 201 轮闸', false, String(error && error.message))
+}
+
+// ── 第 202 轮：卡名取哪套写法，得写在卡面上 ──
+// 伊迪斯/伊迪丝、罗莉娜/罗丽娜 这两组，卡名与台词档正文用字不同。第 198 轮把两种写法都收进
+// 别名、把原因写进 notes —— 但 notes 默认折叠，读者看到「伊迪斯（三女）」时不知道她为什么
+// 不叫「伊迪丝」。这一轮把它变成卡面字段 nameRule：一张卡一条，写在别名下面。
+// 三条门：①该写的两张卡写了，且里面两种写法都在；②别的卡不许写（防止这栏变成随手记水文）；
+// ③写进去的变体写法必须真在台词档或旁白里出现过（不许凭记忆写）。
+try {
+  const NAME_RULE202 = { '\u4f0a\u8fea\u65af\uff08\u4e09\u5973\uff09': '\u4f0a\u8fea\u4e1d', '\u7f57\u8389\u5a1c\uff08\u957f\u5973\uff09': '\u7f57\u4e3d\u5a1c' }
+  const cards202 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const page202 = readFileSync(join(PKG, 'docs', 'personas.html'), 'utf8')
+  let ruled202 = 0
+  const bad202a = []
+  const bad202b = []
+  const bad202c = []
+  // 台词档正文 + 旁白，用来核变体写法确实存在
+  const corpus202 = []
+  for (const f of ['\u65c1\u767d.md', '_\u5176\u4ed6\u89d2\u8272.md', '_index.json']) {
+    try { corpus202.push(readFileSync(join(LINES_DIR, f), 'utf8')) } catch (e) { /* 缺档就少一份语料 */ }
+  }
+  for (const [nm, card] of Object.entries(cards202)) {
+    const rule = String((card && card.nameRule) || '').trim()
+    if (rule) ruled202++
+    const want = NAME_RULE202[nm]
+    if (want) {
+      if (!rule) bad202a.push(nm + ':没有 nameRule')
+      else {
+        if (!rule.includes(nm.replace(/[（(].*?[)）]/, ''))) bad202a.push(nm + ':nameRule 里没写卡名')
+        if (!rule.includes(want)) bad202a.push(nm + ':nameRule 里没写变体写法 ' + want)
+      }
+      let own = ''
+      try { own = readFileSync(join(LINES_DIR, nm + '.md'), 'utf8') } catch (e) { own = '' }
+      const hay = own + corpus202.join('\n')
+      if (!hay.includes(want)) bad202c.push(nm + ':变体写法「' + want + '」在台词档里找不到')
+    } else if (rule) {
+      bad202b.push(nm + ':不该有 nameRule（卡名与台词档写法一致）')
+    }
+  }
+  check('第 202 轮：卡名与台词档写法不一的卡，卡面写明了取哪套',
+    bad202a.length === 0 && ruled202 === 2,
+    `写了 ${ruled202} 张 / 不符 ${bad202a.length} 处 | ${bad202a.slice(0, 2).join(' ; ')}`)
+  check('第 202 轮：nameRule 只出现在该出现的卡上',
+    bad202b.length === 0, `${bad202b.length} 处 | ${bad202b.slice(0, 2).join(' ; ')}`)
+  check('第 202 轮：nameRule 里写的变体写法在台词档里真出现过',
+    bad202c.length === 0, `${bad202c.length} 处 | ${bad202c.slice(0, 2).join(' ; ')}`)
+  check('第 202 轮：页面上渲染出了「名字取法」',
+    (page202.match(/\u540d\u5b57\u53d6\u6cd5\uff1a/g) || []).length === 2,
+    `渲染 ${(page202.match(/\u540d\u5b57\u53d6\u6cd5\uff1a/g) || []).length} 处`)
+} catch (error) {
+  check('第 202 轮闸', false, String(error && error.message))
 }
 
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)

@@ -321,6 +321,8 @@ def build_rows():
             "name": name,
             "sheet": card.get("sheet", ""),
             "aliases": card.get("aliases") or [],
+            # 第 202 轮：nameRule 是卡面字段，必须进 row，否则模板拿到空串
+            "nameRule": card.get("nameRule") or "",
             "title": card.get("title", ""),
             "core": card.get("core", ""),
             "voice": card.get("voice", ""),
@@ -1160,6 +1162,7 @@ def render_card(row):
     search = " ".join([row["name"], row["sheet"], row["title"], row["identity"], row["story"],
                        row["core"], row["voice"], " ".join(str(h) for h in row["habits"]),
                        " ".join(str(a) for a in (row.get("aliases") or [])),
+                       str(row.get("nameRule") or ""),
                        " ".join(str(t.get("term") if isinstance(t, dict) else t)
                                 for t in (row.get("worldterms") or []))]).lower()
     # 第 101 轮：把「这张卡里有几处逐字引文、几处解读」数出来，写在卡头下方
@@ -1196,7 +1199,7 @@ def render_card(row):
       <div class="name">{name}</div>
       <div class="sheet">{sheet}</div>
       <div class="title">{title}</div>
-      {aliases}
+      {aliases}{namerule}
     </div>
   </div>
   <div class="meta">
@@ -1227,6 +1230,7 @@ def render_card(row):
         sheet=esc(row["sheet"]), title=esc(row["title"]), tier=esc(tier), conf=conf_html,
         graze=_graze_html(row),
         aliases=('<div class="alias">别名：%s</div>' % esc("、".join(row.get("aliases") or [])) if row.get("aliases") else ""),
+        namerule=('<div class="namerule">名字取法：%s</div>' % esc(str(row.get("nameRule") or "")) if row.get("nameRule") else ""),
         lines=lines_html, scenes=scene_html, ref=ref_html,
         identity=block("身份与职能", row["identity"], rd=True), story=block("来历与处境", row["story"]), storybasis=story_basis_html(row), storynote=story_note_html(row),
         core=esc(row["core"]), wants=wants, relations=relations, voice=esc(row["voice"]),
@@ -1299,7 +1303,9 @@ def main():
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>人设卡总览 · dsh-blacksouls</title>
-<style>%s</style>
+<style>%s.alias, .namerule { font-size: 12px; color: #8a7a63; margin-top: 4px; }
+.namerule { color: #6d6252; }
+</style>
 </head><body>
 
 <h1>人设卡总览</h1>

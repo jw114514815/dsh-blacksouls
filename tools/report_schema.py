@@ -20,7 +20,7 @@ ORDER = [
     "mentions", "community", "keywords", "voiceQuotes", "style", "solo", "quiet",
     "worldterms", "voiceLines", "storyBasis", "storyBasisNote", "coreBasis", "coreNote", "habitsProof", "extraSamples", "toUserBasis", "toUserNote", "tabooBasis", "tabooNote", "styleProof", "graze", "grazedBy",
 
-    "soloNote", "quietNote", "confidence", "confidenceWhy", "lines", "sampleNote", "aliases", "storyNote", "wantsBasis", "battleBasis", "battleNote", "identityBasis", "divergence",
+    "soloNote", "quietNote", "confidence", "confidenceWhy", "lines", "sampleNote", "aliases", "nameRule", "storyNote", "wantsBasis", "battleBasis", "battleNote", "identityBasis", "divergence",
 ]
 
 

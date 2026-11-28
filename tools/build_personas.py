@@ -1885,6 +1885,10 @@ def main():
             "aliases": list(dict.fromkeys(
                 [str(x) for x in (persona.get("aliases") or []) if str(x).strip()]
                 + list(ALIASES.get(name, [])))),
+            # 第 202 轮：卡名取哪套写法，写进卡面而不是只写在 notes 里。
+            # 伊迪斯/伊迪丝、罗莉娜/罗丽娜 这两组，卡名与台词档正文用字不同，
+            # 读者在页面上看不出「为什么这张卡叫这个」——给一张卡一条 nameRule。
+            "nameRule": str(persona.get("nameRule") or "").strip()[:200],
             "sheet": entry.get("sheet") or "",
             "title": str(persona.get("title") or "").strip(),
             "identity": str(persona.get("identity") or "").strip(),
