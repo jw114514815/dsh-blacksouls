@@ -140,7 +140,7 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 | 项 | 说明 |
 |---|---|
 | 后续选题 | HANDOFF 排期里记过的五项（第 194 轮 `storyBasisNote`、第 195 轮繁体收口、第 196 轮 `relations` 交叉核、第 197 轮 `checkedTitles` 与 sources 抽查、第 198 轮名字归属）已全部完成。新选题见 `docs/DETAIL.md` 每轮末尾「这条门查不到什么」——那里列的都是当前没有任何断言在管的角落 |
-| GitHub Release | **第 198 轮收尾时 GitHub 连不上**（`Recv failure: Connection was reset` / `Failed to connect to github.com:443`，连试 7 次），`main` 与 tag `v5.56.0` 都只在本地：网络恢复后补 `git push origin main` 与 `git push origin v5.56.0`。网页上的 Release 还没建：`https://github.com/jw114514815/dsh-blacksouls/releases/new`。`git push` 偶发 `Recv failure: Connection was reset`，重试一次就过——别急着改配置 |
+| GitHub Release | tag `v5.56.0` 已在远端（`git ls-remote --tags origin` 见 `refs/tags/v5.56.0` → `46787f0`）。第 198 轮收尾时 GitHub 连不上（`Recv failure: Connection was reset`，连试 7 次），隔一会儿重试即通——`git push` 偶发连不上是常态，别改配置。网页上的 Release 还没建：`https://github.com/jw114514815/dsh-blacksouls/releases/new`。`git push` 偶发 `Recv failure: Connection was reset`，重试一次就过——别急着改配置 |
 | 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
 | 4 字以下的引文 | 第 194 轮的门跳过「爱丽丝」「一起」这类短引（会撞遮蔽行），story 里还有多少条短引没被核过，没数 |
 
