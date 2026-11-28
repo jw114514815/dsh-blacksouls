@@ -197,7 +197,7 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 | 项 | 状态与说明 |
 |---|---|
 | ~~**D：第 50 张卡（普利凯特·赤之偶像）**~~ | **已完成（第 203 轮，5.61.0）**。实况见 §9.1；`DETAIL.md` 的「第 203 轮」写了取舍与变异验证 |
-| GitHub Release | **已补齐（第 203 轮补齐历史、第 204 轮跟上）**：远端 tag **14 个**（`v5.51.0` … `v5.62.0`）与网页 Release 14 个一一对应（`v5.62.0` = <https://github.com/jw114514815/dsh-blacksouls/releases/tag/v5.62.0>）。补法见 §10.1（token 从 `git credential fill` 取；后续版本的正文用 `tools/_r203_backlog.py` 的套路从 CHANGELOG 段自动生成） |
+| GitHub Release | **齐**：远端 tag **15 个**（`v5.51.0` … `v5.63.0`）与网页 Release 15 个一一对应（`v5.63.0` = <https://github.com/jw114514815/dsh-blacksouls/releases/tag/v5.63.0>）。补法见 §10.1（token 从 `git credential fill` 取；正文按既有风格手写，或仿 `tools/_r203_backlog.py` 从 CHANGELOG 段生成） |
 | ~~**抽屉的「某个效果」**~~ | **已实现（第 205 轮，5.63.0）**：用户 m01756 定义 = 戒指不在木盒里时，除 16 人豁免名单外，浮窗里的角色只能说乱码，且即时可逆。落地为 `startMojibakeStage()`（§7.5）。第 204 轮那个「暖光」还在（`html[data-dsbs-ring-mode="out"]` 的两条 CSS），现在降级成附带提示，真正的效果是化け |
 | 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
 | 选题池 | A（短引普查）、C（sources 同源与可达性）、B（引文代表性）、E（译名裁决）、D（第 50 张卡）已分别在第 199–203 轮完成。新选题看 `docs/DETAIL.md` 每轮末尾的「这条门查不到什么」——那里列的才是当前没有任何断言在管的角落（第 203 轮又留了 4 条） |
