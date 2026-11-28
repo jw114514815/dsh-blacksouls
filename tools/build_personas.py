@@ -1479,7 +1479,9 @@ def main():
             why = {
                 "mutual": mutual,
                 "tiers": sorted({tiers.get(name, ""), *[(tiers.get(p2) or "") for p2 in parts]} - {""}),
-                "scenes": [x for x in (my_scenes & their_scenes)][:3],
+                # 第 194 轮：交集是 set，直接迭代的顺序随 PYTHONHASHSEED 变，同一份底稿两次构建
+                # 会在 index.json 里抖出「剧情/战斗」互换。改按她自己的台词档里出现顺序取。
+                "scenes": [x for x in dict.fromkeys(scenes_of.get(name) or []) if x in (my_scenes & their_scenes)][:3],
                 "tieNames": any(p2 in tie_txt for p2 in parts),
                 "external": external,
                 "prose": prose_side,

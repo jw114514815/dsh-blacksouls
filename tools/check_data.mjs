@@ -3920,6 +3920,87 @@ try {
   check('\u7b2c 193 \u8f6e\u95f8', false, String(error && error.message))
 }
 
+// ── 第 194 轮：story 的引文、storyBasisNote 的行号与括注，都要在台词档里逐字对得上 ──
+// 归一化 N194 = 去空白（含全角空格）+ 去引号字符（「」『』"'"），省略号与波浪号不归一化——
+// 第 193 轮已经判定「少一个波浪号」算 some，所以引文要逐字，闸门不为标点放宽。
+// 只查归一化后 >= 4 字的引文：「爱丽丝」「一起」这类 2–3 字短引会命中遮蔽行，查不了（见 DETAIL）。
+// 遮蔽行在 lines.html 里是「（这一句不宜展示）」，所以引用遮蔽行原文的引文会当场对不上。
+// 有注解的 13 张卡再加一层：引文必须落在注解列出的那些行里，不许「引了但没写行号」。
+try {
+  const idx194 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+  const html194 = readFileSync(new URL('../docs/lines.html', import.meta.url), 'utf8')
+  const m194 = html194.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)
+  const LD194 = m194 ? JSON.parse(m194[1]) : {}
+  const N194 = (s) => String(s).replace(/[\s\u3000]+/g, '').replace(/[「」『』"'‘’“”]/g, '')
+  let q194 = 0
+  let n194 = 0
+  let g194 = 0
+  let c194 = 0
+  const bad194a = []
+  const bad194b = []
+  const bad194c = []
+  const bad194d = []
+  for (const [name, p] of Object.entries(idx194)) {
+    if (name === '_meta' || !p || typeof p !== 'object') continue
+    const line194 = Array.isArray(LD194[name]) ? LD194[name] : []
+    const body194 = line194.map((r) => N194(Array.isArray(r) ? r[0] : r))
+    const joined194 = body194.join('\u0001')
+    const note194 = String(p.storyBasisNote || '')
+    const cited194 = new Set((note194.match(/#L(\d+)/g) || []).map((x) => Number(String(x).slice(2))))
+    for (const m of String(p.story || '').matchAll(/「([^」]{2,})」/g)) {
+      const q = N194(m[1])
+      if (q.length < 4) continue
+      q194++
+      const hits = []
+      for (let i = 0; i < body194.length; i++) if (body194[i].includes(q)) hits.push(i + 1)
+      if (!joined194.includes(q)) {
+        bad194a.push(`${name}:\u5f15\u6587\u5bf9\u4e0d\u4e0a\u300c${m[1].slice(0, 14)}\u300d`)
+        continue
+      }
+      if (cited194.size) {
+        c194++
+        if (!hits.some((n) => cited194.has(n))) {
+          bad194d.push(`${name}:\u5f15\u6587\u4e0d\u5728\u6ce8\u89e3\u5217\u7684\u884c\u91cc\u300c${m[1].slice(0, 14)}\u300d`)
+        }
+      }
+    }
+    if (!note194) continue
+    for (const m of note194.matchAll(/#L(\d+)/g)) {
+      n194++
+      const k = Number(m[1])
+      if (k < 1 || k > line194.length) bad194b.push(`${name}:#L${k} \u8d85\u51fa ${line194.length} \u884c`)
+    }
+    for (const m of note194.matchAll(/#L(\d+)(?:\s*[-–—]\s*#?L?(\d+))?\s*（([^）]*)）/g)) {
+      const a = Number(m[1])
+      const b = m[2] ? Number(m[2]) : a
+      const pool = []
+      for (let k = a; k <= Math.min(b, line194.length); k++) pool.push(body194[k - 1])
+      for (const seg of m[3].split(/[/／]/)) {
+        const g = N194(seg)
+        if (!g) continue
+        g194++
+        if (!pool.some((t) => t.includes(g))) {
+          bad194c.push(`${name}:#L${a}${b !== a ? '–' + b : ''} \u62ec\u6ce8\u300c${seg.slice(0, 12)}\u300d\u4e0d\u5728\u539f\u6587\u91cc`)
+        }
+      }
+    }
+  }
+  check('第 194 轮：story 里的引文逐字可对（归一化 >= 4 字）',
+    bad194a.length === 0 && q194 >= 240,
+    `引文 ${q194} 条 / 对不上 ${bad194a.length} 条${bad194a.length ? ' · ' + bad194a.slice(0, 3).join(' · ') : ''}`)
+  check('第 194 轮：注解卡的引文要落在注解列出的行里',
+    bad194d.length === 0 && c194 >= 90,
+    `注解卡引文 ${c194} 条 / 越出 ${bad194d.length} 条${bad194d.length ? ' · ' + bad194d.slice(0, 3).join(' · ') : ''}`)
+  check('第 194 轮：storyBasisNote 的 #L 行号都落在台词档范围内',
+    bad194b.length === 0 && n194 >= 120,
+    `行号 ${n194} 处 / 超界 ${bad194b.length} 处${bad194b.length ? ' · ' + bad194b.slice(0, 3).join(' · ') : ''}`)
+  check('第 194 轮：storyBasisNote 的括注能在那一行原文里逐字找到',
+    bad194c.length === 0 && g194 >= 42,
+    `括注 ${g194} 段 / 不符 ${bad194c.length} 段${bad194c.length ? ' · ' + bad194c.slice(0, 3).join(' · ') : ''}`)
+} catch (error) {
+  check('第 194 轮闸', false, String(error && error.message))
+}
+
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)
 for (const row of rows) {
   if (!row.ok) console.log(`✗ ${row.name}  ${row.detail ? '→ ' + row.detail : ''}`)
