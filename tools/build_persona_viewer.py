@@ -56,15 +56,16 @@ def _trad_n(text):
     return n
 
 
-def _com_li(text):
+def _com_li(text, quoted=None):
     """社区栏的单条 <li>：原文条挂一个小标。
 
-    第 190 轮量出来：31 张卡的共识／分歧／玩法条是照抄社区词条的繁体原文，
-    另外 37 张写的是简体归纳，24 张卡两种并存。同一栏里两种文体并列，
-    读者分不清哪句能拿去词条里核对、哪句是我们的解读，所以给原文条挂「原文」标。
-    不转字：转了就等于改写引文，第 87 轮那条「逐字能在词条里找到」的门会失去意义。
+    第 195 轮改判据：原先数「GB2312 编不出的汉字 >= 3 个」就当原文，两个方向都会错——
+    只抄了半句、繁体只剩两个字的是原文却漏标，我们自己用繁体写的归纳会被误标。
+    现在读 builder 算好的 community.quoted（拿 tools/_reko_sections.json 的语料逐字核），
+    命中才算原文条；没命中的是归纳条，一个字都不该是繁体。
+    不转原文的字：转了就等于改写引文，第 87 轮那条「逐字能在词条里找到」的门会失去意义。
     """
-    if _trad_n(text) >= 3:
+    if quoted:
         return ('<li><span class="q" title="照抄社区词条的繁体原文，未改写">原文</span>%s</li>'
                 % esc(text))
     return "<li>%s</li>" % esc(text)
@@ -1077,11 +1078,18 @@ def render_card(row):
     _com = row["community"] or {}
     if _com and (_com.get("summary") or _com.get("notes") or _com.get("consensus")
                  or _com.get("dispute") or _com.get("mechanics")):
-        cons = "".join(_com_li(x) for x in _com.get("consensus") or [])
-        disp = "".join(_com_li(x) for x in _com.get("dispute") or [])
+        _q195 = _com.get("quoted") or {}
+
+        def _mk195(col, items):
+            flags = list(_q195.get(col) or [])
+            return "".join(_com_li(x, flags[i] if i < len(flags) else None)
+                           for i, x in enumerate(items))
+
+        cons = _mk195("consensus", _com.get("consensus") or [])
+        disp = _mk195("dispute", _com.get("dispute") or [])
         # 第 188 轮：这些条目讲的是「怎么遇到她 / 怎么打 / 掉什么」，逐字可核但不是社区评价。
         # 原先混在「共识」里，读者点开「社区怎么看」看到的是攻略，所以单独成段。
-        mech_li = "".join(_com_li(x) for x in _com.get("mechanics") or [])
+        mech_li = _mk195("mechanics", _com.get("mechanics") or [])
         notes = "".join("<li>%s</li>" % esc(x) for x in _com.get("notes") or [])
         srcs = "".join(' <a href="%s" target="_blank" rel="noreferrer noopener">[来源 %d]</a>'
                        % (esc(u), i + 1) for i, u in enumerate(_com.get("sources") or []))

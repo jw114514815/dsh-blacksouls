@@ -3819,15 +3819,16 @@ try {
 }
 
 // ── 第 190 轮：社区栏里「照抄繁体原文」的条目，页面上要挂「原文」小标 ──────
-// 31 张卡的三栏里共 85 条是整条繁体原文（GB2312 编不出的汉字 >= 3 个），
-// 另有 37 张写的是简体归纳，24 张卡两种并存。不转字（转了就等于改写引文），
-// 只在页面上把「这句能拿去词条里核对」与「这句是我们的归纳」区分开。
+// 三栏 156 条里 87 条是整条照抄词条原文、69 条是简体归纳，多数卡两种并存。
+// 不转字（转了就等于改写引文），只在页面上把「这句能拿去词条里核对」与
+// 「这句是我们的归纳」区分开。判据在第 195 轮从「非 GB 汉字 >= 3 个」换成
+// 「拿 tools/_reko_sections.json 的语料逐字核」，所以条数从 85 变 87。
 try {
   const html190 = readFileSync(join(PKG, 'docs', 'personas.html'), 'utf8')
   const q190 = (html190.match(/<span class="q" /g) || []).length
-  const qLi = (html190.match(/<span class="q" [^>]*>\u539f\u6587<\/span>[^<]{18,}/g) || []).length
+  const qLi = (html190.match(/<span class="q" [^>]*>\u539f\u6587<\/span>[^<]{12,}/g) || []).length
   check('\u7b2c 190 \u8f6e\uff1a\u7167\u6284\u7e41\u4f53\u539f\u6587\u7684\u793e\u533a\u6761\u76ee\u8981\u6302\u300c\u539f\u6587\u300d\u5c0f\u6807',
-    q190 >= 85 && q190 <= 92 && qLi === q190,
+    q190 === 87 && qLi === q190,
     `\u5171 ${q190} \u5904\u539f\u6587\u6807 / \u5176\u4e2d ${qLi} \u5904\u540e\u9762\u8ddf\u7740\u4e00\u6574\u53e5`)
 } catch (error) {
   check('\u7b2c 190 \u8f6e\u95f8', false, String(error && error.message))
@@ -3999,6 +4000,83 @@ try {
     `括注 ${g194} 段 / 不符 ${bad194c.length} 段${bad194c.length ? ' · ' + bad194c.slice(0, 3).join(' · ') : ''}`)
 } catch (error) {
   check('第 194 轮闸', false, String(error && error.message))
+}
+
+// ── 第 195 轮：社区三栏的「原文 / 归纳」两种文体——标记按语料判，归纳条不许带繁体 ──
+// 第 190 轮数「GB2312 编不出的汉字 >= 3 个」就当原文，两个方向都会错：只抄了半句、
+// 繁体只剩一两个字的是原文却漏标（崔德尔／希夏／母亲爱丽丝／海因），我们自己用繁体
+// 写的归纳反倒被标成原文（比尔／赫伊尔）。现在拿 tools/_reko_sections.json 的语料逐字
+// 核：剥掉空白与标点后能在词条里找到的才是原文条——原文一个字都不转，转了等于改写
+// 引文，第 86／87 轮「逐字能在词条里找到」的门会跟着失去意义；找不到的是归纳条，
+// 是我们自己写的，不许出现繁体字。
+{
+  try {
+    const P195 = ' \u3000,，.。;；:：!！?？、·・~～…‥「」『』()（）[]【】<>《》"\'“”‘’-—ー'
+    const TRAD195 = new Set(Array.from('並亂亞佈來係個們倖倫偉備傳傷僕兎兒內兩凱別則剛剝創劇動務勝勢勵勸區卻厭唄問啟喚單嗎嘆噁嚇國圍園圖團報場塊墮壇壞壺夠夢奪婦嬌嬰學宮實審寫寶將尋對導屍層屬嶺帶幾庫廚廢廳張強後從復惡愛態慾憐憫應懶懷戀戰戲拋掛採換揮搶擁擄擇擊擔據攔敗敘敵數斬斷於時暫書會東桿條棟棲業極槍樑樣橋機橫歡歷殘殺殼氣沒淚淵減測湯準溫滅滿漢漸潛潰濱瀕為烏無煙燈燒營燻爭爾牆狀猶獄獅獎獨獲獵獸獻現瑪環產畢畫異當瘋發盡監盤眾瞞確礙禦禮種稱穢穩筆節簡糞紀約紅紋純級紹終組結絕絞給統絲絶經維線緣緹縫繃繼續羅聖聯聲聽脈脫腦膠臉臟與興舊茲華菸萊萬蒐藍藝蘇蘭蘿處虛號蟲蠣蠻衛補裝裡製褲襪襲見視親覺觀觸計討託記設許訴評詛詞詢試詩話該誕誘語誤說課談請論諸諾謂講證識譚譯議護讀變讓貓貝貞負貴貶買資賈賞賠賣購賽贈贏跡蹤躍車較轉辭迴這連進遊運過達遜選遺還邊醜針銜錯錶鍵鎖鎮鏟鏡鐘鐮鑰長門閃閉開間闖關階際隨隱雖雙雛雜離難電霧靈響頂項領頭題顏類顧顯顱風飛餘館馮騎騙體髮鬥魚魯鳥鶯鷲鷹麗麥麼黃點龍龜'))
+    const n195 = (s) => Array.from(String(s)).filter((c) => !P195.includes(c)).join('')
+    const t195 = (s) => Array.from(String(s)).filter((c) => TRAD195.has(c)).length
+    let reko195 = {}
+    try { reko195 = JSON.parse(readFileSync(new URL('../tools/_reko_sections.json', import.meta.url), 'utf8')) } catch { reko195 = {} }
+    const pool195 = {}
+    const all195 = []
+    for (const [k, v] of Object.entries(reko195)) {
+      const ls = ((v && v.lines) || []).map(n195)
+      pool195[k] = ls
+      all195.push(...ls)
+    }
+    const cards195 = readJson(join(PKG, 'assets', 'personas', 'index.json'))
+    const COLS195 = ['consensus', 'dispute', 'mechanics']
+    const idxTrad195 = t195(JSON.stringify(cards195))
+    let quoted195 = 0
+    let prose195 = 0
+    let tradProse195 = 0
+    const bad195a = []
+    const bad195b = []
+    const bad195c = []
+    for (const [name, card] of Object.entries(cards195)) {
+      if (!card || typeof card !== 'object') continue
+      const com = card.community || {}
+      const flags = com.quoted || {}
+      for (const col of COLS195) {
+        const items = (com[col] || []).map(String).filter((x) => x.trim())
+        const f = (flags[col] || []).map(Boolean)
+        if (f.length !== items.length) bad195c.push(`${name}/${col} ${f.length}≠${items.length}`)
+        items.forEach((it, i) => {
+          if (f[i]) {
+            quoted195++
+            const n = n195(it)
+            const hit = (pool195[name] || []).some((x) => x.includes(n)) || all195.some((x) => x.includes(n))
+            if (!hit) bad195b.push(`${name}/${col}:${it.slice(0, 14)}`)
+          } else {
+            prose195++
+            tradProse195 += t195(it)
+            if (t195(it)) bad195a.push(`${name}/${col}:${it.slice(0, 20)}`)
+          }
+        })
+      }
+    }
+    check('第 195 轮：自己写的归纳条里不出现繁体字',
+      bad195a.length === 0 && tradProse195 === 0 && prose195 >= 60,
+      `归纳条 ${prose195} 条 / 带繁体 ${bad195a.length} 条${bad195a.length ? ' · ' + bad195a.slice(0, 3).join(' · ') : ''}`)
+    check('第 195 轮：挂「原文」标的条目能在 rekowiki 语料里逐字找到',
+      bad195b.length === 0 && quoted195 >= 85,
+      `原文条 ${quoted195} 条 / 对不上 ${bad195b.length} 条${bad195b.length ? ' · ' + bad195b.slice(0, 3).join(' · ') : ''}`)
+    check('第 195 轮：「原文」标记与条目数一一对应（原文 87 + 归纳 69 = 156）',
+      bad195c.length === 0 && quoted195 === 87 && prose195 === 69,
+      bad195c.length ? bad195c.slice(0, 3).join(' · ') : `原文 ${quoted195} + 归纳 ${prose195} = ${quoted195 + prose195} 条`)
+    let srcTrad195 = 0
+    const walk195 = (node) => {
+      if (Array.isArray(node)) { node.forEach(walk195); return }
+      if (node && typeof node === 'object') { Object.values(node).forEach(walk195); return }
+      if (typeof node === 'string') srcTrad195 += t195(node)
+    }
+    walk195(JSON.parse(readFileSync(join(PKG, 'tools', 'personas_src.json'), 'utf8')))
+    check('第 195 轮：繁体字总数锁定（底稿 1581 / 索引 1385）——原文一个字都没转',
+      srcTrad195 === 1581 && idxTrad195 === 1385,
+      `底稿 ${srcTrad195} / 索引 ${idxTrad195}`)
+  } catch (error) {
+    check('第 195 轮闸', false, String(error && error.message))
+  }
 }
 
 console.log(`\n${failed === 0 ? '✓' : '✗'} check_data: ${rows.length - failed} passed, ${failed} failed`)

@@ -607,7 +607,17 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -1070,7 +1080,12 @@
           "tried": "人物志系列检索",
           "result": "有 1 集提到她，但视频不能当作可引用结论，只记在 videos 里"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -1468,7 +1483,16 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false,
+          false
+        ],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -1985,7 +2009,16 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -2509,7 +2542,15 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [],
+        "dispute": [],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [],
     "sampleNote": "台词档 76 行，过口径可用 38 条；样例摘自原文整行，其中一句（唱摇篮曲那句）只截了前半句",
@@ -2917,7 +2958,16 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -3427,7 +3477,15 @@
         }
       ],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false
+        ],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -4090,7 +4148,12 @@
           "tried": "按角色名与作品名两组关键词检索专栏",
           "result": "无命中（接口风控，另用通用搜索复核）"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -4577,7 +4640,14 @@
         }
       ],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false
+        ],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [],
     "sampleNote": "原文 40 行里 13 行是喘息（已滤除），可用 19 行多为对老师与姐姐的短句",
@@ -5335,7 +5405,17 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -6000,7 +6080,19 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -6543,7 +6635,19 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -7249,7 +7353,19 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -7736,7 +7852,7 @@
       ],
       "consensus": [
         "茶會三人組之二，對應《愛麗絲夢遊仙境》中的 三月兔 角色。",
-        "自製屬性表裡殺害數比其他所有數值加起來還要多——這一條被玩家當作作者的自嘲。"
+        "自制属性表里杀害数比其他所有数值加起来还要多——这一条被玩家当作作者的自嘲。"
       ],
       "dispute": [
         "她那六句话是纯气氛还是预告，取决于是否走过里线。"
@@ -7766,7 +7882,17 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          false
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -8265,7 +8391,19 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -8680,7 +8818,12 @@
           "tried": "角色名与作品名两组关键词",
           "result": "两组关键词都没有命中的专栏"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -9370,7 +9513,19 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -9963,7 +10118,19 @@
           "tried": "按角色名与作品名两组关键词检索专栏",
           "result": "无命中（接口风控，另用通用搜索复核）"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "dispute": [],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -10695,7 +10862,19 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -11199,7 +11378,20 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          false
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -11935,7 +12127,18 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -12359,7 +12562,19 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -12650,7 +12865,17 @@
           "tried": "角色名与作品名两组关键词",
           "result": "无命中（接口风控，另用通用搜索复核）"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [],
     "sampleNote": "原文只有 1 行，而且是召唤提示而非她自己的台词",
@@ -12933,7 +13158,18 @@
           "tried": "角色名与作品名两组关键词",
           "result": "无命中（接口风控，另用通用搜索复核）"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [],
     "sampleNote": "原文只有 1 行惊呼，别的都是按双胞胎设定与关系推演",
@@ -13497,7 +13733,18 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -14196,7 +14443,19 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -14566,7 +14825,19 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false,
+          false
+        ],
+        "dispute": [
+          false,
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [],
     "sampleNote": "原文 11 行全是与弟子的日常对话，口气按这 11 句",
@@ -14908,7 +15179,19 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false,
+          false
+        ],
+        "dispute": [
+          false,
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [],
     "sampleNote": "原文 8 行（可用 6 行），其中 3 行讲「被篡改」，身份依剧情节点推定",
@@ -15288,7 +15571,16 @@
         }
       ],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true,
+          true
+        ],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -15894,7 +16186,15 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false
+        ],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -16355,7 +16655,17 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -17064,7 +17374,18 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -17494,7 +17815,18 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [],
+        "dispute": [
+          false,
+          false
+        ],
+        "mechanics": [
+          false,
+          false
+        ]
+      }
     },
     "worldterms": [
       {
@@ -18024,7 +18356,16 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true,
+          true
+        ],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -18502,7 +18843,16 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [],
+        "dispute": [],
+        "mechanics": [
+          true,
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -18858,7 +19208,17 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -19516,7 +19876,18 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -20642,7 +21013,19 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -21265,7 +21648,17 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -21694,7 +22087,17 @@
       ],
       "videos": [],
       "status": "wiki",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -22094,7 +22497,19 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true,
+          true
+        ],
+        "dispute": [
+          false,
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [],
     "sampleNote": "样例取自原文（候选池 25 行中的 3 行，逐字未改）",
@@ -22508,7 +22923,19 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -22961,7 +23388,19 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true,
+          true
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": [
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -23488,7 +23927,7 @@
         "她提到「比我更帅气更温柔」时自己先刹住车：憧憬与别的情绪，她分不清。"
       ],
       "consensus": [
-        "該條目把他寫在聖堂地下室尽頭的祭壇傅近（拉下拉桿開暗門才能到），正在梯子上修油燈——物種名裡的貶稱不復述。"
+        "该条目把他写在圣堂地下室尽头的祭坛附近（拉下拉杆开暗门才能到），正在梯子上修油灯——物种名里的贬称不复述。"
       ],
       "dispute": [
         "打翻便当算不算迫害：有人当彩蛋收集，有人心疼不落手。",
@@ -23526,7 +23965,20 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false
+        ],
+        "dispute": [
+          false,
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [
       {
@@ -24035,7 +24487,12 @@
           "tried": "按角色名与作品名两组关键词检索专栏",
           "result": "无命中（接口风控，另用通用搜索复核）"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -24663,7 +25120,20 @@
         }
       ],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          true
+        ],
+        "dispute": [
+          false,
+          false
+        ],
+        "mechanics": [
+          true,
+          true
+        ]
+      }
     },
     "worldterms": [],
     "sampleNote": "样例取自原文（候选池 74 行中的 3 行，逐字未改）",
@@ -25301,7 +25771,12 @@
           "tried": "人物志系列检索",
           "result": "有 1 集提到她，但视频不能当作可引用结论，只记在 videos 里"
         }
-      ]
+      ],
+      "quoted": {
+        "consensus": [],
+        "dispute": [],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -25925,7 +26400,17 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [
       {
@@ -26320,7 +26805,17 @@
       ],
       "videos": [],
       "status": "sourced",
-      "searched": []
+      "searched": [],
+      "quoted": {
+        "consensus": [
+          false,
+          false
+        ],
+        "dispute": [
+          false
+        ],
+        "mechanics": []
+      }
     },
     "worldterms": [],
     "sampleNote": "原文 39 行多为求爱独白且归属存疑；样例是其中逐字可取的两句，禁令口气取自游戏规则文本、不是她的原话。",

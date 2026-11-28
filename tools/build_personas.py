@@ -35,6 +35,54 @@ CTRL = re.compile(r"\\[a-zA-Z]+\[[0-9]*\]|\\[.!|<>{}^]")
 MOJI = re.compile(r"[縺繝繧譁蜿郢髢吝｣ｺ蝣ｴ]")
 CJK = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff]")
 
+# ── 第 195 轮：三栏条目是「照抄词条」还是「我们的归纳」，拿语料判，不数繁体字 ──
+# 第 190 轮的判据是「GB2312 编不出的汉字 >= 3 个就算原文」，两个方向都会错：
+# 只抄了半句、繁体只剩两个字的是原文却漏标（崔德尔／希夏／母亲爱丽丝／海因 4 条），
+# 而我们自己用繁体写的归纳会被误标成原文（比尔／赫伊尔 2 条）。改成拿
+# tools/_reko_sections.json 的 lines 逐字核：剥空白与标点后能在语料里找到 = 原文条
+# （一个字都不转，挂了标就是要人能拿去词条里核对），找不到 = 归纳条（必须写简体）。
+# 判定结果写进 index 的 community.quoted，页面的「原文」标与第 195 轮闸门都读它。
+QUOTE_PUNC = u" \u3000,，.。;；:：!！?？、·・~～…‥「」『』()（）[]【】<>《》\"'“”‘’-—ー"
+REKO_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_reko_sections.json")
+COLS195 = ("consensus", "dispute", "mechanics")
+_REKO_CACHE = {}
+
+
+def norm_quote(text):
+    return "".join(ch for ch in str(text) if ch not in QUOTE_PUNC)
+
+
+def reko_lines():
+    """(按卡的正规化行表, 全库行表)；语料缺失时返回 ({}, [])。"""
+    if "per_card" in _REKO_CACHE:
+        return _REKO_CACHE["per_card"], _REKO_CACHE["all"]
+    per_card, allx = {}, []
+    try:
+        with io.open(REKO_PATH, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        data = {}
+    for key, val in (data or {}).items():
+        if not isinstance(val, dict):
+            continue
+        lines = [norm_quote(x) for x in (val.get("lines") or []) if str(x).strip()]
+        per_card[key] = lines
+        allx.extend(lines)
+    _REKO_CACHE["per_card"] = per_card
+    _REKO_CACHE["all"] = allx
+    return per_card, allx
+
+
+def quoted_flags(name, items):
+    """每条三栏条目：能不能在抓到的词条里逐字找到（本卡的优先，退到全库）。"""
+    per_card, allx = reko_lines()
+    own = per_card.get(name) or []
+    flags = []
+    for item in items:
+        n = norm_quote(item)
+        flags.append(bool(n) and (any(n in line for line in own) or any(n in line for line in allx)))
+    return flags
+
 
 
 META_PREFIX = re.compile(r"^(?:`[^`]*`\s*)+")
@@ -1994,6 +2042,10 @@ def main():
                 # 第 88 轮：仍未拿到词条的卡，写清「查过哪些站、结果如何」
                 "searched": [x for x in (community.get("searched") or [])
                              if isinstance(x, dict) and x.get("site") and x.get("result")],
+                # 第 195 轮：三栏逐条标出「这条能在词条里逐字找到」，页面挂「原文」标靠它
+                "quoted": {_col: quoted_flags(name, [str(x) for x in (community.get(_col) or [])
+                                                      if str(x).strip()])
+                           for _col in COLS195},
             }
         else:
             index[name]["community"] = {"summary": "", "notes": [], "consensus": [], "dispute": [],
@@ -2004,6 +2056,7 @@ def main():
                                         "sources": [],
                                         "videos": ([video_index()[name]] if name in video_index() else []),
                                         "status": ("video" if name in video_index() else "inferred"),
+                                        "quoted": {_col: [] for _col in COLS195},
                                         "searched": [x for x in ((persona.get("community") or {}).get("searched") or [])
                                                      if isinstance(x, dict) and x.get("site") and x.get("result")]}
         _own = {name} | set(persona.get("aliases") or []) | set(names)
