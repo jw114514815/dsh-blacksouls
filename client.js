@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
     /** 与 package.json 的 name 一致；同时也是主题覆盖层的 source 身份。 */
     const PKG = 'dsh-blacksouls'
     /** 版本号：三处（package.json / index.js / client.js）由 tools/bump.mjs 一起改。 */
-    const VERSION = '5.62.0'
+    const VERSION = '5.63.0'
     /** 对外接口版本：破坏性变更才 +1，只增不减。 */
     const API_VERSION = 1
     /** locale 命名空间。 */
@@ -3371,6 +3371,10 @@ html[data-dsbs-offline] [data-dsbs-plate]::after{
       runtime.portrait = id
       storePortrait(id)
       notify()
+      // 换人设＝换说话的人：豁免与否跟着变，乱码层要立刻按新名字重算一遍（m01756）
+      if (typeof ringStage !== 'undefined' && ringStage) {
+        try { ringStage.syncMojibake() } catch { /* 浮层没起或已拆 */ }
+      }
       const opts = options && typeof options === 'object' ? options : {}
       if (opts.publish !== false) void publishPortrait(id)
       return true
@@ -4809,6 +4813,271 @@ let repairNote = null
       return x >= box.left - s && x <= box.right + s && y >= box.top - s && y <= box.bottom + s
     }
 
+    /* ── 乱码：戒指不在木盒里时，浮窗里的角色只会说化けた话 ──────────────────
+     * BLACK SOULS II 的演出：SEN 掉到 30 以下，NPC 的台词会变成文字化け
+     * （SEN 归零时连技名都是乱码，玩家得自己解）。这里复现的是同一个错误：
+     * 把 UTF-8 字节按 Shift_JIS 读回来 → 汉字与半角片假名交替的那一族。
+     *
+     * 三条硬要求（用户 m01756）：
+     *   1. 即时：文本是否化け只看戒指在不在木盒里，不看历史；
+     *   2. 可逆：已经输出的字，拿出戒指立刻变乱码，放回去立刻变回原文；
+     *   3. 豁免：名单里的角色照常说话，其余角色一律化け。
+     *
+     * 实现：把原文存进 WeakMap，只替换文本节点的 nodeValue；恢复就是把原文写回去。
+     * 用 MutationObserver 盯住输出区，流式续写的字也会在下一帧被化け。
+     * ------------------------------------------------------------------ */
+
+    /** 唯一用到 Shift_JIS 的解码器；环境不支持就退化成「不乱码」，绝不抛错。 */
+    const MOJIBAKE_DECODER = (() => {
+      try {
+        return typeof TextDecoder === 'function' ? new TextDecoder('shift_jis') : null
+      } catch {
+        return null
+      }
+    })()
+
+    /** ASCII 也得化け：映射到半角片假名区（｡｢｣､･ｦ…），否则英文段落会露原样。 */
+    const MOJIBAKE_ASCII = (() => {
+      let table = ''
+      for (let code = 0x21; code <= 0x7e; code += 1) table += String.fromCharCode(0xff61 + ((code - 0x21) % 0x3f))
+      return table
+    })()
+
+    /** 名字归一化：剥掉括号注（罗莉娜（长女））、间隔点与空白，再比对豁免名单。 */
+    function saneKey(name) {
+      return String(name == null ? '' : name)
+        .replace(/[（(][^）)]*[）)]/g, '')
+        .replace(/[\s·・･:：]/g, '')
+    }
+
+    /**
+     * 乱码豁免名单：戒指不在木盒里时，只有这 16 位照常说话。
+     * 后三个是用户口径（玛丽安 / 兰杰莉娜 / 格兰达）与卡名不同的写法，一并认。
+     */
+    const MOJIBAKE_KEEP_NAMES = [
+      '玛丽·安', '梅贝尔', '诺登', '雏鸟', '紫夜', '琳达梅尔', '兰洁莉娜', '卡纳奇',
+      '格尔达', '莱登', '洛德', '维多利亚', '尤妮丝', '海因', '小红帽', '普利凯特',
+      '玛丽安', '兰杰莉娜', '格兰达',
+    ]
+    const MOJIBAKE_KEEP = new Set(MOJIBAKE_KEEP_NAMES.map(saneKey))
+
+    /** 用户自己那侧的气泡是否跟着化け（false = 只坏角色那侧，自己打的字仍看得懂）。 */
+    const MOJIBAKE_USER = false
+
+    /** 用户那侧的标记：宿主给用户气泡挂了 `data-message-bubble`，用户行是 `data-chat-flow-kind="user"`。 */
+    const MOJIBAKE_USER_SEL = '[data-message-bubble],[data-chat-flow-kind="user"],[contenteditable]'
+
+    /** 自己的 UI（抽屉/戒指/取名面板/点评浮窗/头像牌）永远不化け，否则连开关都看不懂了。 */
+    const MOJIBAKE_SELF_SEL = '[data-dsbs-drawer],[data-dsbs-ring],[data-dsbs-picker],[data-dsbs-recap],[data-dsbs-plate],[data-dsbs-face],[data-dsbs-composer],[data-dsbs-box]'
+
+    /** 这个名字是否豁免（豁免＝照常说话）。 */
+    function keepSane(name) {
+      return MOJIBAKE_KEEP.has(saneKey(name))
+    }
+
+    /**
+     * 把一段文字化成 BLACK SOULS II 那种乱码。
+     * 空串/纯空白原样返回；没解码器的环境原样返回。
+     */
+    function mojibakeText(text) {
+      const src = String(text == null ? '' : text)
+      if (!src || !MOJIBAKE_DECODER || typeof TextEncoder !== 'function') return src
+      let out
+      try {
+        out = MOJIBAKE_DECODER.decode(new TextEncoder().encode(src))
+      } catch {
+        return src
+      }
+      // 半个字节对不上码表的地方，解码器给 U+FFFD；换成间隔点，别让它看起来像"出错了"
+      out = out.replace(/\ufffd+/g, '・')
+      out = out.replace(/[!-~]/g, (ch) => MOJIBAKE_ASCII[ch.charCodeAt(0) - 0x21])
+      return out
+    }
+
+    /**
+     * 起「化け」层。返回 { set, sync, count, on, dispose }：
+     * - `set(true)` 把输出区里角色说的话全化け，`set(false)` 全部还原；
+     * - 人设换了要再 `sync()` 一次（豁免与否取决于当前人设）；
+     * - 只动 `[data-message-bubble]` 里的文本节点，输入框、抽屉、点评浮窗一律不碰。
+     */
+    function startMojibakeStage() {
+      if (typeof document === 'undefined' || !document.body) return null
+      const originals = new WeakMap()
+      const touched = new Set()
+      let on = false
+      let writing = false
+      let observer = null
+      let queued = 0
+
+      const nextFrame = (cb) => {
+        if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+          return window.requestAnimationFrame(cb)
+        }
+        return setTimeout(cb, 16)
+      }
+      const cancelNext = (id) => {
+        if (typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+          window.cancelAnimationFrame(id)
+          return
+        }
+        clearTimeout(id)
+      }
+
+      /** 真正的输出区：优先宿主那层滚动容器，退化到面积最大的 [data-dsbs-chat]。 */
+      const chatRoot = () => {
+        try {
+          const scroll = document.querySelector('[data-conversation-scroll]')
+          if (scroll) return scroll
+          let best = null
+          let bestArea = 0
+          for (const node of document.querySelectorAll('[data-dsbs-chat]')) {
+            let area = 0
+            try {
+              const r = node.getBoundingClientRect()
+              area = r ? r.width * r.height : 0
+            } catch { area = 0 }
+            if (!best || area >= bestArea) { best = node; bestArea = area }
+          }
+          return best
+        } catch {
+          return null
+        }
+      }
+
+      const faceName = () => {
+        try {
+          const item = typeof currentFace === 'function' ? currentFace() : null
+          return item && item.name ? String(item.name) : ''
+        } catch {
+          return ''
+        }
+      }
+
+      /**
+       * 这段文字归谁。宿主只给「用户气泡」打了 `data-message-bubble`（`UserMessageBubble`），
+       * 用户那几行还带 `data-chat-flow-kind="user"`；角色那侧没有专属标记，所以判法是
+       * 「不是用户的、也不是我自己的，就是角色的」。查的是真实宿主标记，见 DETAIL 第 205 轮。
+       */
+      const sideOf = (node) => {
+        const el = node && node.parentElement
+        if (!el || typeof el.closest !== 'function') return ''
+        try {
+          if (el.closest(MOJIBAKE_SELF_SEL)) return 'self'
+          if (el.closest(MOJIBAKE_USER_SEL)) return 'user'
+        } catch { return '' }
+        return 'role'
+      }
+
+      /** 这条文本该不该化け：用户那侧看 MOJIBAKE_USER，角色那侧看当前人设是否豁免。 */
+      const shouldGarble = (side) => {
+        if (side === 'role') return !keepSane(faceName())
+        if (side === 'user') return Boolean(MOJIBAKE_USER)
+        return false
+      }
+
+      const eachText = (root, fn) => {
+        if (!root) return
+        if (root.nodeType === 3) { fn(root); return }
+        if (typeof document.createTreeWalker !== 'function') return
+        const walker = document.createTreeWalker(root, 4 /* SHOW_TEXT */, null)
+        let node = walker.nextNode()
+        while (node) {
+          fn(node)
+          node = walker.nextNode()
+        }
+      }
+
+      const restore = (node) => {
+        const orig = originals.get(node)
+        if (orig === undefined) return
+        originals.delete(node)
+        touched.delete(node)
+        if (node.nodeValue !== orig) node.nodeValue = orig
+      }
+
+      /** 把单个文本节点校准成"该出现的样子"（原文 / 乱码），幂等。 */
+      const sync = (node) => {
+        const side = sideOf(node)
+        if (!on || !shouldGarble(side)) { restore(node); return }
+        const text = node.nodeValue
+        if (!text || !text.trim()) return
+        const orig = originals.get(node)
+        if (orig === undefined) {
+          const garbled = mojibakeText(text)
+          if (garbled === text) return
+          originals.set(node, text)
+          touched.add(node)
+          node.nodeValue = garbled
+          return
+        }
+        if (text === mojibakeText(orig)) return // 已经是我们写的乱码，别二次化け
+        originals.set(node, text) // 宿主又写了一遍原文（流式续写）
+        const garbled = mojibakeText(text)
+        if (garbled !== text) node.nodeValue = garbled
+      }
+
+      const applyAll = () => {
+        writing = true
+        try { eachText(chatRoot(), sync) } finally { writing = false }
+      }
+
+      const schedule = () => {
+        if (queued) return
+        queued = nextFrame(() => {
+          queued = 0
+          if (!on) return
+          applyAll()
+        })
+      }
+
+      const observe = () => {
+        if (observer || typeof MutationObserver !== 'function') return
+        const root = chatRoot()
+        if (!root) return
+        observer = new MutationObserver(() => {
+          if (writing) return
+          schedule()
+        })
+        try {
+          observer.observe(root, { childList: true, subtree: true, characterData: true })
+        } catch {
+          observer = null
+        }
+      }
+
+      const unobserve = () => {
+        if (!observer) return
+        try { observer.disconnect() } catch { /* 已经断开 */ }
+        observer = null
+      }
+
+      const set = (next) => {
+        const want = Boolean(next)
+        if (want === on) { if (want) applyAll(); return }
+        on = want
+        if (on) observe(); else unobserve()
+        applyAll()
+        try { reportDiag('moji', on ? 'on' : 'off') } catch { /* 诊断不影响显示 */ }
+      }
+
+      const dispose = () => {
+        unobserve()
+        if (queued) { cancelNext(queued); queued = 0 }
+        on = false
+        applyAll()
+        for (const node of Array.from(touched)) restore(node)
+        touched.clear()
+      }
+
+      return {
+        set,
+        sync: applyAll,
+        count: () => touched.size,
+        get on() { return on },
+        dispose,
+      }
+    }
+
     /** 当前这套浮层（抽屉 + 戒指）；没起就是 null。 */
     let ringStage = null
 
@@ -4897,6 +5166,8 @@ let repairNote = null
       document.body.appendChild(ringEl)
 
       const size = { w: RING_ART.w * RING_ART.scale, h: RING_ART.h * RING_ART.scale }
+      /* 化け层：戒指一离开木盒就开工（m01756）。每次 paintMode 都会校准它一次。 */
+      const moji = startMojibakeStage()
       const state = {
         mode: 'stored',
         open: false,
@@ -4922,6 +5193,8 @@ let repairNote = null
       const paintMode = () => {
         const docEl = document.documentElement
         if (docEl) docEl.setAttribute('data-dsbs-ring-mode', state.mode)
+        // 戒指在外＝SEN 掉下去：浮窗里除豁免名单外的角色一律只会说乱码（m01756）
+        if (moji) moji.set(state.mode === 'out')
         const stored = state.mode === 'stored'
         root.setAttribute('data-stored', stored ? 'true' : 'false')
         if (stored) ringEl.setAttribute('hidden', '')
@@ -5193,12 +5466,26 @@ let repairNote = null
         takeRing,
         storeRing,
         geom: () => state.geom,
+        /* 「现在到底在不在化け」= 戒指在外 **且** 当前人设不在豁免名单里。
+         * 只看 moji.on 会把「戒指在外但说话的是普利凯特」也算成在化け。 */
+        mojibake: () => {
+          if (!moji || !moji.on) return false
+          try {
+            const item = typeof currentFace === 'function' ? currentFace() : null
+            return !keepSane(item && item.name)
+          } catch {
+            return true
+          }
+        },
+        mojibakeCount: () => (moji ? moji.count() : 0),
+        syncMojibake: () => { if (moji) moji.sync() },
         capture: () => ({ mode: state.mode, open: state.open, x: Math.round(state.pos.x), y: Math.round(state.pos.y) }),
         dispose() {
           alive = false
           cancelClose()
           if (raf) cancelFrame(raf)
           raf = 0
+          if (moji) { try { moji.dispose() } catch { /* 已经拆过 */ } }
           unhookDoc('pointermove', onDragMove)
           unhookDoc('pointerup', endDrag)
           unhookDoc('pointercancel', endDrag)
@@ -5570,6 +5857,10 @@ let repairNote = null
             storeRing: () => (ringStage ? ringStage.storeRing() : false),
             /** 手动拉开/收起抽屉；不传参就当开关用。 */
             drawer: (open) => (ringStage ? ringStage.setOpen(typeof open === 'boolean' ? open : !ringStage.state.open) : false),
+            /** 浮窗现在是不是在说乱码（戒指在外且当前人设不在豁免名单里）。 */
+            garbled: () => Boolean(ringStage && ringStage.mojibake()),
+            /** 换人设后手动重算一次乱码（正常路径已经在 setPortrait 里自动做了）。 */
+            resyncMojibake: () => (ringStage ? ringStage.syncMojibake() : false),
 
             /* —— 变更订阅 —— */
             /** 订阅任意状态变化（头像/皮肤）；返回退订函数。 */

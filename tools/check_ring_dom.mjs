@@ -66,6 +66,41 @@ function extractConst(name) {
   const start = match.index + match[0].length
   let depth = 0
   let inString = null
+  let lastSignificant = ''
+  let i = start
+  while (i < SRC.length) {
+    const ch = SRC[i]
+    if (inString) {
+      if (ch === '\\') { i += 2; continue }
+      if (ch === inString) { inString = null; lastSignificant = ch }
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      inString = ch
+    } else if (ch === '{' || ch === '[' || ch === '(') {
+      depth += 1
+      lastSignificant = ch
+    } else if (ch === '}' || ch === ']' || ch === ')') {
+      depth -= 1
+      lastSignificant = ch
+      if (depth === 0) return new Function(`return (${SRC.slice(start, i + 1)})`)()
+    } else if ((ch === '\n' || ch === ';') && depth === 0) {
+      /* 多行拼接（`'a,' + 'b'`）在换行处还有运算符，说明表达式没写完 —— 继续扫。 */
+      if ('+-*/%&|?:=,([{'.includes(lastSignificant)) { i += 1; continue }
+      return new Function(`return (${SRC.slice(start, i)})`)()
+    } else if (ch !== ' ' && ch !== '\t' && ch !== '\n' && ch !== '\r') {
+      lastSignificant = ch
+    }
+    i += 1
+  }
+  throw new Error(`const ${name} 的表达式没有结尾`)
+}
+
+/** 抠 `const NAME = ...` 的**源码**（IIFE 之类不能 JSON 化的常量用这个）。 */function extractConstSrc(name) {
+  const head = new RegExp(`(^|\\n)    const ${name} = `)
+  const match = head.exec(SRC)
+  if (!match) throw new Error(`client.js 里找不到 const ${name} =`)
+  const start = match.index + match[0].length
+  let depth = 0
+  let inString = null
   let i = start
   while (i < SRC.length) {
     const ch = SRC[i]
@@ -78,9 +113,28 @@ function extractConst(name) {
       depth += 1
     } else if (ch === '}' || ch === ']' || ch === ')') {
       depth -= 1
-      if (depth === 0) return new Function(`return (${SRC.slice(start, i + 1)})`)()
+      if (depth === 0) {
+        /* IIFE 的尾巴 `()` 不算在配平里：`(() => { … })()` 的调用括号在闭环之后，
+         * 只截到 `}` 会把「解码器实例」截成「造解码器的函数」——取到的是函数，
+         * 后面 .decode() 一抛错就静默降级成原文，测试会以为是「没化け」。 */
+        let end = i + 1
+        for (;;) {
+          let j = end
+          while (j < SRC.length && (SRC[j] === ' ' || SRC[j] === '\n' || SRC[j] === '\t')) j += 1
+          if (SRC[j] !== '(') break
+          let d = 0
+          while (j < SRC.length) {
+            const c = SRC[j]
+            if (c === '(') d += 1
+            else if (c === ')') { d -= 1; if (d === 0) { j += 1; break } }
+            j += 1
+          }
+          end = j
+        }
+        return SRC.slice(start, end)
+      }
     } else if ((ch === '\n' || ch === ';') && depth === 0) {
-      return new Function(`return (${SRC.slice(start, i)})`)()
+      return SRC.slice(start, i)
     }
     i += 1
   }
@@ -111,11 +165,17 @@ function grabTemplate(marker) {
 
 const FNS = [
   'drawerGeom', 'drawerCavity', 'ringBounds', 'ringStep', 'ringThrow', 'ringRescue',
-  'pointInBox', 'startRingStage',
+  'pointInBox', 'saneKey', 'keepSane', 'mojibakeText', 'startMojibakeStage', 'startRingStage',
 ].map(extractFn).join('\n\n')
 
-const CONSTS = ['RING_ART', 'DRAWER', 'RING_PHYS', 'RING_KEY']
+const CONSTS = ['RING_ART', 'DRAWER', 'RING_PHYS', 'RING_KEY', 'MOJIBAKE_KEEP_NAMES', 'MOJIBAKE_USER',
+  'MOJIBAKE_USER_SEL', 'MOJIBAKE_SELF_SEL']
   .map((name) => `const ${name} = ${JSON.stringify(extractConst(name))}`)
+  .join('\n')
+
+/* IIFE 型常量（TextDecoder 与 ASCII→半角片假名表）没法 JSON 化，原样搬源码进页面。 */
+const CONST_SRC = ['MOJIBAKE_DECODER', 'MOJIBAKE_ASCII']
+  .map((name) => `const ${name} = ${extractConstSrc(name)}`)
   .join('\n')
 
 const CSS = grabTemplate('const CSS = `')
@@ -128,11 +188,22 @@ ${CSS}
 ${RECAP_CSS}
 </style></head>
 <body>
-  <div data-dsbs-chat style="position:fixed;left:80px;top:40px;width:640px;height:360px"></div>
+  <div data-dsbs-chat style="position:fixed;left:80px;top:40px;width:640px;height:360px">
+    <div data-chat-flow-key="a1" data-chat-flow-kind="assistant" id="b-assist"
+         style="margin:8px;padding:8px;background:#170a0d;color:#f2e6d8">
+      <p>普利凯特是第二代赤之女王哦。暴君的政策什么的怠慢傲慢。</p>
+    </div>
+    <div data-chat-flow-key="a2" data-chat-flow-kind="user" style="margin:8px">
+      <div data-message-bubble id="b-user" style="padding:8px;background:#2a1116;color:#f2e6d8">
+        <p>你在说什么，我听不懂。</p>
+      </div>
+    </div>
+  </div>
   <div data-dsbs-composer style="position:fixed;left:80px;top:430px;width:640px;height:150px"></div>
   <pre id="out" style="position:fixed;left:-9999px;top:0"></pre>
 <script>
 ${CONSTS}
+${CONST_SRC}
   let ringStage = null
   const diags = []
   const memStore = {}
@@ -147,6 +218,11 @@ ${CONSTS}
   window.cancelAnimationFrame = (id) => clearTimeout(id)
 
 ${FNS}
+
+  /* 化け层要用到：豁免名单的 Set（client.js 里是 const + .map(saneKey)）与当前人设。 */
+  const MOJIBAKE_KEEP = new Set(MOJIBAKE_KEEP_NAMES.map(saneKey))
+  let faceNow = { name: '克缇' }
+  function currentFace() { return faceNow }
 
   const rec = {}
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
@@ -190,6 +266,15 @@ ${FNS}
       top: Math.round(rectOf(drawerEl).top),
       composerTop: Math.round(rectOf(document.querySelector('[data-dsbs-composer]')).top),
     }
+
+    /* 乱码断言的基线：戒指还没拿出来，这两段就是原文（之后取出戒指它们会被改掉，
+     * 所以基线必须在 ① 之前抓，否则抓到的是已经化け过的版本，比对永远"没变"）。 */
+    const assistP = document.querySelector('#b-assist p')
+    const userP = document.querySelector('#b-user p')
+    const kanaCount = (s) => Array.from(String(s)).filter((ch) => ch >= '\uFF61' && ch <= '\uFF9F').length
+    const plainAssist = assistP.textContent
+    const plainUser = userP.textContent
+    rec.plain = { assist: plainAssist, user: plainUser, kana: kanaCount(plainAssist) }
 
     /* ① 悬停就拉开：高度从柜面（front）长到 open，底边始终钉在输入框上沿 */
     ptr('pointerenter', 0, 0, drawerEl)
@@ -264,6 +349,50 @@ ${FNS}
       && afterDrop.x + 48 <= bounds.right + 1 && afterDrop.y + 46 <= bounds.bottom + 1
     rec.bounds = { inBounds, bounds, x: afterDrop.x, y: afterDrop.y }
 
+    /* ⑥′ 乱码层：戒指在外面时，非豁免人设说的每一句都化け；豁免人设照常；放回去即时还原。
+     * 断言只看「这段文本变了没」与「有没有半角片假名」，不去比具体字（解码器版本会变）。 */
+    await frames(3)
+    rec.mojiOut = {
+      on: stage.mojibake(),
+      count: stage.mojibakeCount(),
+      assist: assistP.textContent,
+      user: userP.textContent,
+      changed: assistP.textContent !== plainAssist,
+      kana: kanaCount(assistP.textContent),
+      /* 临时探针：确认选择器真的有值、命中关系符合预期 */
+      probe: {
+        userSel: String(MOJIBAKE_USER_SEL).slice(0, 40),
+        selfSel: String(MOJIBAKE_SELF_SEL).slice(0, 40),
+        isUser: Boolean(assistP.closest(MOJIBAKE_USER_SEL)),
+        isSelf: Boolean(assistP.closest(MOJIBAKE_SELF_SEL)),
+        root: Boolean(document.querySelector('[data-dsbs-chat]')),
+      },
+    }
+
+    /* 豁免人设：一句话立刻还原（这里走 syncMojibake，正路是 setPortrait） */
+    faceNow = { name: '普利凯特' }
+    stage.syncMojibake()
+    await frames(2)
+    rec.mojiExempt = { on: stage.mojibake(), assist: assistP.textContent, restored: assistP.textContent === plainAssist }
+
+    /* 换回非豁免：又化け */
+    faceNow = { name: '克缇' }
+    stage.syncMojibake()
+    await frames(2)
+    rec.mojiAgain = { assist: assistP.textContent, changed: assistP.textContent !== plainAssist }
+
+    /* 流式：宿主后塞进来的一段也要化け（MutationObserver 那条路） */
+    const streamP = document.createElement('p')
+    const plainStream = '梅贝尔一定是把爱丽丝藏起来了。'
+    streamP.textContent = plainStream
+    document.getElementById('b-assist').appendChild(streamP)
+    await frames(4)
+    rec.mojiStream = {
+      text: streamP.textContent,
+      changed: streamP.textContent !== plainStream,
+      kana: kanaCount(streamP.textContent),
+    }
+
     /* ⑦ 拖回内腔松手：收进抽屉，落盘 stored。
      * 按下点要用「此刻」的中心（戒指还在受重力，capture 早一帧就偏了）。 */
     const live = stage.capture()
@@ -290,6 +419,10 @@ ${FNS}
       attr: docEl.getAttribute('data-dsbs-ring-mode'),
       saved: memStore[RING_KEY],
       stored: drawerEl.getAttribute('data-stored'),
+      /* 放回木盒：已经化け的两段必须逐字回到原样（即时反转的另一半） */
+      assist: assistP.textContent,
+      stream: streamP.textContent,
+      restored: assistP.textContent === plainAssist && streamP.textContent === plainStream,
     }
 
     /* ⑧ 抽空重来一次：dispose 之后节点必须全部撤走 */
@@ -299,6 +432,9 @@ ${FNS}
       drawer: Boolean(document.querySelector('[data-dsbs-drawer]')),
       ring: Boolean(document.querySelector('[data-dsbs-ring]')),
       attr: docEl.getAttribute('data-dsbs-ring-mode'),
+      /* 卸载也要把化け过的字还原，别把乱码留在页面里 */
+      assist: assistP.textContent,
+      restored: assistP.textContent === plainAssist && streamP.textContent === plainStream,
     }
 
     rec.diags = diags.map((pair) => pair.join(':')).slice(0, 24)
@@ -385,6 +521,20 @@ check('真 DOM：拖动时竖直方向被活动范围夹住（不会拖进输入
   JSON.stringify({ drag: r.drag, bounds: r.bounds.bounds }))
 check('真 DOM：松手后受重力往下走', r.bounds.y > r.initial.composerTop - 400, JSON.stringify(r.bounds))
 check('真 DOM：掉完仍在对话区之内（不会溜到侧栏或输入框上）', r.bounds.inBounds, JSON.stringify(r.bounds))
+check('真 DOM：戒指在外时，非豁免人设说的都成了乱码',
+  r.mojiOut && r.mojiOut.on === true && r.mojiOut.changed === true && r.mojiOut.kana >= 8,
+  JSON.stringify(r.mojiOut))
+check('真 DOM：乱码只坏角色那侧，用户自己打的字不动',
+  r.mojiOut && r.mojiOut.user === '你在说什么，我听不懂。', JSON.stringify(r.mojiOut))
+check('真 DOM：豁免人设（普利凯特）戒指在外也照常说话',
+  r.mojiExempt && r.mojiExempt.on === false && r.mojiExempt.restored === true, JSON.stringify(r.mojiExempt))
+check('真 DOM：换回非豁免人设又立刻变乱码',
+  r.mojiAgain && r.mojiAgain.changed === true, JSON.stringify(r.mojiAgain))
+check('真 DOM：戒指在外时新生成的一段也是乱码（流式也管）',
+  r.mojiStream && r.mojiStream.changed === true && r.mojiStream.kana >= 6,
+  JSON.stringify(r.mojiStream))
+check('真 DOM：戒指放回木盒，已经输出的乱码逐字还原', r.stored.restored === true,
+  JSON.stringify({ assist: r.stored.assist, stream: r.stored.stream }))
 check('真 DOM：拖回内腔松手就收起来（落盘 stored）',
   r.stored.mode === 'stored' && r.stored.hidden && r.stored.attr === 'stored'
   && r.stored.saved === 'stored' && r.stored.stored === 'true',
@@ -392,6 +542,7 @@ check('真 DOM：拖回内腔松手就收起来（落盘 stored）',
 check('真 DOM：卸载后节点与 html 标记都撤掉',
   r.disposed.drawer === false && r.disposed.ring === false && r.disposed.attr === null,
   JSON.stringify(r.disposed))
+check('真 DOM：卸载时把化け过的字也还原干净', r.disposed.restored === true, JSON.stringify(r.disposed))
 check('真 DOM：抽屉开合与戒指收纳都记了诊断',
   r.diags.includes('drawer:open') && r.diags.includes('ring:take') && r.diags.includes('ring:store'),
   r.diags.join(' '))

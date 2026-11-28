@@ -15614,4 +15614,152 @@ M1 六处常量一次性改回旧值（data-rank 49 / sheet 49 / 桥 2 / 193·42
 5. **查不到 `check.mjs` 之外的截图漂移**。`drawer` / `drawer-light` 两个场景只人工看过，没有
    像素级 golden 比对。
 
-当前场景：`check_data 508 / check.mjs 982 / live 5.62.0 / fields 56 (required 26, optional 30) / bytes 9046`
+
+## 第 205 轮：戒指不在木盒里，浮窗里的人就只会说乱码（5.63.0）
+
+### 一、为什么做这个
+
+第 204 轮把抽屉与戒指做出来时，「某个效果」是空的。这一轮用户把它定下来了，原话分两版，第二版
+覆盖第一版的名单：
+
+> 如果「普利凯特戒指」不在「木盒」中，悬浮窗内除了玛丽安，梅贝尔，诺登，雏鸟，紫夜，琳达梅尔，
+> 兰杰莉娜，卡纳奇，格兰达，莱登，洛德，维多利亚，尤妮丝，海因，小红帽和普利凯特之外的角色都
+> 只能说乱码（BLACK SOULS II 中的乱码），并且是即时性的：悬浮窗中的文字是否是乱码取决于戒指
+> 是否在木盒中。已经输出的文字如果拿出戒指会变成乱码，悬浮窗中的乱码如果戒指放回木盒会变成
+> 正常的文字。同理，没有戒指的情况下，会输出乱码。有戒指的情况下会输出正常文字。
+
+三个约束决定了实现形态：**豁免名单**（16 人）、**即时**（不看历史，只看戒指此刻在不在盒里）、
+**可逆**（已经吐出去的字要能变回去，且变回去必须是逐字还原，不能是「大概是原文」）。
+
+第四点他没写但显然成立：用户自己那侧不化け。自己打的字都读不懂，这个功能就没法用了。所以
+`MOJIBAKE_USER = false`——只坏角色那侧。
+
+### 二、这个乱码在游戏里是什么
+
+不是我们现编的视觉。atwiki 的系统页（`SEN変動で起こる変化`）逐档写着：
+
+- `SEN70以下`：除一部分以外 BGM 消失。
+- **`SEN30以下`：`NPCの台詞が文字化けする。`** 豁免名单是 夢霊・狂霊・悪夢霊・ノーデ・シロクマ・
+  ビクトリア・**プリケット**・メアリィ・ハイン・地下室に監禁したキャラ・DLC3 エリアのキャラ。
+- `SEN0以下`：尸体消失、爱丽丝的记忆与小红帽出现、柴郡猫等消失、`トリニクン`→`チキン`、各地
+  出现「アイ」，以及赤の偶像プリケット戦里骰子有概率变 6。
+
+FAQ 页补了一句总纲：`キャラクターの文字化けと目玉モブの出現がメインで、他にはジャンプスケア…
+壁の穴に目が追加される等`，并建议 `SEN71以上（音楽が消えないライン）` 保平安。也就是说：**在
+原作里，台词化け恰好就是「正気度掉下去」的可见指标，而且普利凯特本人是豁免者之一** —— 这两点
+与本轮的设定完全对得上，所以豁免名单里必须有普利凯特，否则就是把原作的规则写反了。
+
+顺带核了一遍本仓库的语料：`BLACKSOULS-台词` 下 53 个 `.md`、5,619 行里**半角片假名连续段 0 处、
+`文字化け` 0 次**，`tools/_reko_sections.json` 的 32 个键里也没有 —— 说明原作的乱码是运行期按
+SEN 状态生成的，不是写死在文本里。我们这边同理：一句原文都不改，只在渲染层临时化け。
+
+化け算法就是「把 UTF-8 字节按 Shift_JIS 读一遍」：`TextDecoder('shift_jis').decode(new
+TextEncoder().encode(text))`，再把解码产生的 U+FFFD 落成 `・`（原作乱码里也满是这个点），最后
+把 ASCII 段映射成半角片假名（`0xff61 + ((code - 0x21) % 0x3f)`）—— 不映射的话英文段落会原样
+露出来，一眼假。实测：
+
+- `可悲的、愚蠢的、小姑娘爱丽丝` → `蜿ｯ謔ｲ逧・∵・陟｢逧・∝ｰ丞ｧ大ｨ倡鯵荳ｽ荳・`
+- `The ring is OUT of the drawer.` → `ﾔｩｦ ｳｪｯｨ ｪｴ ﾏﾕﾔ ｰｧ ｵｩｦ ･ｳ｢ｸｦｳｮ`
+
+### 三、代码怎么写
+
+`client.js` 里新加一节（在 `pointInBox()` 之后、`let ringStage = null` 之前），四块：
+
+1. **判定**：`saneKey(name)` 把「玛丽·安（Mary Ann）」这类名字剥成 `玛丽安`（去括号注、去间隔点、
+   去空白），`MOJIBAKE_KEEP` 是 `Set`，`keepSane(name)` 查表。名单同时收了用户口径的三种写法
+   （玛丽安 / 兰杰莉娜 / 格兰达）与卡名（玛丽·安 / 兰洁莉娜 / 格尔达），避免因为一个字对不上而
+   误伤。
+2. **算法**：`mojibakeText(text)`，空串与纯空白原样返回，没有 `TextDecoder` 的环境也原样返回
+   （降级成「不化け」，而不是把文字弄成空）。
+3. **化け层**：`startMojibakeStage()`。核心是 `originals = new WeakMap()`（文本节点 → 原文）与
+   `touched = new Set()`（WeakMap 不可遍历，还原要靠它记名字）。每次 `sync(node)`：先判归属与
+   开关，不该化け就 `restore(node)`；已经化け过的（`text === mojibakeText(orig)`）跳过；宿主写了
+   新原文（流式吐字）就更新 `originals` 再化け。**永远基于原文重算**，所以化け N 次也不会变成
+   二次化け，还原是逐字的。
+4. **触发**：`MutationObserver` 盯对话区的 `{childList, subtree, characterData}`，`nextFrame` 去抖
+   一帧；`set(next)` 在开关切换时只切观察器与 `reportDiag('moji', 'on'|'off')`，同值调用则直接
+   `applyAll()`（人设可能刚换）。
+
+接线三处：`startRingStage()` 里 `const moji = startMojibakeStage()`；`paintMode()` 里
+`moji.set(state.mode === 'out')`（抽屉一收一放就是开关）；`setPortrait()` 里
+`ringStage.syncMojibake()`（换人设立刻重判）。对外 API 多两条：`garbled()` 与 `resyncMojibake()`。
+
+### 四、判「谁在说话」：翻了安装包才知道
+
+第一版按 `[class*="userStack"]` 判用户侧，还要求气泡有 `[data-message-bubble]` 祖先。真机上这
+两个都可能不存在，结果就是「化け层对谁都生效」或者「对谁都不生效」。
+
+翻 `D:\Programs\DeepSeek Harness\resources\app.asar`（209 MB）逐字节搜：
+
+- `data-message-bubble` 命中 **2** 次，都是 `UserMessageBubble, {"data-message-bubble": "", …}` ——
+  **只有用户气泡有这个属性**。
+- `data-chat-flow-kind` 48 次，取值有 `turn-process / steering / user / turn-tail / turn-trigger`；
+  `data-chat-turn` / `data-chat-anchor-key` / `data-chat-flow-key` 都在 ChatView 的 flowItem 上。
+- **助手那侧没有任何专属属性**。
+
+所以判据改成三段 `closest`：命中 `MOJIBAKE_SELF_SEL`（抽屉/戒指/取名面板/点评浮窗/头像牌）→ 自己
+的 UI，不动；命中 `MOJIBAKE_USER_SEL`（`[data-message-bubble]` / `[data-chat-flow-kind="user"]` /
+`[contenteditable]`）→ 用户侧；剩下的全算角色侧。这条外部事实也写进了闸门——不是断言「我们的
+代码里有个字符串」，而是断言「判据用的标记真实存在于宿主」。
+
+### 五、闸门
+
+- `tools/check_ring_dom.mjs`（无头 Edge 真跑）17 → **24** 条：戒指在外时非豁免人设全化け、用户侧
+  不动、豁免人设（普利凯特）照常说话、换回非豁免人设又立刻化け、流式新吐一段也化け、放回木盒
+  逐字还原、卸载还原干净。
+- `tools/check_client.mjs` 新增**第 42 段**（44 条）：算法（中文/英文都化け、可复现、空串空值原样、
+  ASCII 表长 94）、名单（16 个名字逐个 true、三个别名 true、`克缇` 与空名 false、括号注剥离、16 个
+  名字全部落在 `assets/personas/index.json` 的键里）、接线（五处字符串 + 两个 API + `mojibake()`
+  里认 `keepSane(`）、宿主标记（用户侧两个属性、自己的 UI 不被化け、归属靠 `closest`）。
+- 合计 **982 → 1033**（Host 129 / 浏览器半区 363 / 真浏览器焦点 9 / 真浏览器抽屉 24 / 数据一致性
+  508）。数据一致性一个数没动。
+- 变异验证两处：① 名单里删掉「普利凯特」→ `check_client` 359/1 红（`豁免：普利凯特 戒指在外也
+  照常说话`）；② `bubbleGarbles()` 直接 `return false` → `check_ring_dom` 20/4 红（四条化け断言
+  全红）。都 `--revert` 回全绿。
+
+- 一次未被复现的飘红：改完文档连跑双闸门时，`Host 端口` 段出现 `128 passed, 1 failed`，随后连跑
+  6 次（含与 `check_data` 背靠背）都是 `129 / 1033` 全绿，单跑 `tools/smoke.mjs` 也是 129。没有
+  拿到失败断言的名字，怀疑是 Host 临时端口/时序，先记在这里当已知偶发，不当成改动引入的问题。
+
+### 六、踩了哪些坑
+
+1. **自己发明的标记**：`userStack` 是上一版的人设面板里见过的类名，宿主聊天区里根本没有。教训：
+   凡是「宿主大概会这么标」的判断，先去 `app.asar` 里数一遍出现次数。
+2. **两行字符串拼接骗过了常量抠取器**：`MOJIBAKE_SELF_SEL` 写成 `'...recap],' + '...box]'`，两个
+   check 脚本的 `extractConst` 在换行处（depth 0）停下，把前半截当成完整表达式 —— 页面里
+   `closest()` 拿到一个以逗号结尾的非法选择器，直接抛 `SyntaxError`，**整段测试静默中断**，
+   后面的字段全是 `undefined`。改法两条：常量写成单行；`extractConst`/`extractConstSrc` 遇到
+   「行尾最后一个有效字符是 `+-*/%&|?:=,([{`」就继续扫下一行。
+3. **IIFE 常量被截掉调用括号**：`MOJIBAKE_DECODER = (() => { … })()`，抠取器在 `}` 处就返回，
+   拿到的是「造解码器的函数」而不是解码器，`.decode()` 一抛错又被 `try/catch` 吞掉，于是化け层
+   静默变成「什么都不做」。修法：闭环后继续吃掉紧跟的 `(...)`。
+4. **断言的基线要提前抓**：最早把「原文」在取出戒指之后才读，那时已经化け完了，`changed` 永远
+   是 false。基线必须在动作之前取。
+5. **`mojibake()` 的判据不能只看开关**：一开始返回 `Boolean(moji && moji.on)`，于是「戒指在外但
+   说话的是普利凯特」也被算成在化け。改成还要 `keepSane(currentFace().name)`。
+6. **U+FFFD 要落成 `・`**：不处理的话乱码里会夹一堆替换符方框，和原作那种满屏小点完全不像。
+
+7. **写文档时 `\r` 会变成真的回车**：这一轮的 DETAIL 里要写安装包路径
+   `D:\Programs\DeepSeek Harness\resources\app.asar`，那段字是在 Python 的普通字符串里拼的，
+   `\r` 与 `\a` 被解释成 CR 与 BEL —— 于是「下发的 JSON / Markdown 不含裸控制字节」那条门立刻
+   报红（这是它第一次真正执行到判据）。查法：拿 `re.findall('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', s)`
+   把 `docs/*.md` 与三个 index.json 扫一遍。顺带发现那条门自己 `basename` 没 import，脏字节一出现
+   就从「报红并指出文件」退化成 ReferenceError —— 一起修了。
+
+### 七、这条门查不到什么
+
+1. **查不到宿主改标记**。判据钉在 `data-message-bubble` 与 `data-chat-flow-kind="user"` 上；宿主
+   哪天换名字，闸门依然全绿而真机上会「全都化け」或「全都不化け」。所以第 42 段那条断言写的是
+   「这两个标记是宿主的」，不是「我们代码里有这个字符串」——但它也拦不住宿主改版。
+2. **查不到长会话的性能**。化け层每次开关都要 TreeWalker 扫一遍对话区；上万节点时的一帧耗时没有
+   测。`nextFrame` 去抖只能缓解 MutationObserver 的连发，缓解不了 「一次性扫全树」 的量。
+3. **查不到虚拟化列表的还原时机**。宿主如果只渲染视口内的消息，滚出视口的旧消息就没人管：那边
+   在别处一直挂着原文，滚回来 MutationObserver 会补扫——但「滚回来的那一帧有没有闪一下原文」没
+   有测。
+4. **查不到代码块该不该化け**。现在 `pre` / `code` 里的文本也会被化け（对角色台词是对的，对工具
+   输出可能是错的）。
+5. **查不到非 Chromium 环境**。`TextDecoder('shift_jis')` 不保证到处都有；没有时按设计降级成
+   「不化け」，闸门只在一个无头 Edge 上验证过这条降级分支。
+6. **查不到观感**。`蜿ｯ謔ｲ逧・` 这种串像不像原作，只能人眼看。
+
+当前场景：`check_data 508 / check.mjs 1033 / live 5.63.0 / fields 56 (required 26, optional 30) / bytes 9046`

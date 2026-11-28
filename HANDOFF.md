@@ -1,32 +1,33 @@
 # 交接文档 — dsh-blacksouls
 
 > 写给接手的会话/人。**以工作区实际文件为准**，不要相信任何旧笔记或历史摘要。
-> 最后一次核对：**2026-11-28 19:5x** / 版本 `5.62.0` / 最近提交 = 第 204 轮（5.62.0，`git log -1` 查）
-> / 工作树干净 / `check_data 508` + `check.mjs 982` 双绿（本次实际跑过，不是抄的）。
+> 最后一次核对：**2026-11-28 21:5x** / 版本 `5.63.0` / 最近提交 = 第 205 轮（5.63.0，`git log -1` 查）
+> / 工作树干净 / `check_data 508` + `check.mjs 1033` 双绿（本次实际跑过，不是抄的）。
 
 ---
 
 ## 0. 三十秒摘要
 
 - 这是 **DeepSeek Harness 的一个 bundle 插件**：换皮（BLACK SOULS II 的玫瑰边框、牌背、游戏原字体、角色头像胶囊、点评浮窗）+ 把 **50 张**角色人设卡注入「点评」浮窗的 system prompt。
-- 同时它是一个**有闸门的数据工程**：**50 张**卡、56 个字段、**126 条**关系，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 **508 + 982** 条机器断言。
+- 同时它是一个**有闸门的数据工程**：**50 张**卡、56 个字段、**126 条**关系，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 **508 + 1033** 条机器断言。
 - 第 204 轮起它还多了一只**木抽屉**（输入框左上角）与一枚**能拖能掉的戒指**：`client.js` 里的 `startRingStage()`，几何/物理是纯函数，闸门在 `tools/check_ring_dom.mjs`（无头 Edge 里真跑）。
+- 第 205 轮给这只抽屉接上了真效果：**戒指不在木盒里，浮窗里的角色就只会说乱码**（BLACK SOULS II 的 SEN 演出同款），已输出的文字会当场化け、放回去逐字还原；豁免 16 人（含普利凯特与小红帽）。见 §7.5。
 - 三条最容易犯的错：① 直接改 `assets/personas/index.json`（产物，会被覆盖）；② 所有 Python 脚本必须 `py -u`（Electron 不认 `.py`）；③ 加渲染元素前先 grep 两个 check 脚本有没有在数那个 class。
 
 ### 0.1 本次重建改了什么（相对上一版）
 
-上一版写于 5.61.0（第 203 轮收尾，加第 50 张卡）。这一版是**第 204 轮做完抽屉与戒指之后**的实况：
+上一版写于 5.62.0（第 204 轮收尾，做完抽屉与戒指）。这一版是**第 205 轮把「某个效果」做成乱码层之后**的实况：
 
 | 项 | 上一版 | 现在（已核实） |
 |---|---|---|
-| 卡片 | 50 张 / 126 条关系 | 50 张 / 126 条关系（**没动**，第 204 轮只碰 `client.js` 与素材） |
+| 卡片 | 50 张 / 126 条关系 | 50 张 / 126 条关系（**没动**，第 205 轮只碰 `client.js` 与测试） |
 | 头像 | 50 张（`g001…g050`） | 50 张（没动） |
 | 台词 | 50 角色 / 5269 行 | 50 角色 / 5269 行（没动） |
-| 版本 / tag | `5.61.0` / 13 个 tag | `5.62.0` / **14 个 tag**（`v5.51.0` … `v5.62.0`） |
-| 新功能 | 无 | **木抽屉 + 普利凯特戒**（`client.js` 的 `startRingStage()`，body 级浮层，见 §7.5） |
-| 新素材 | 无 | `assets/ring.png`（24×23，1,575 B）、`assets/wood.png`（16×16 木纹，228 B），都由 `tools/build_ring_assets.py` 生成、`tools/inline_ring.py` 内联进 `client.js` |
-| 闸门 | 508 / 897 | **508 / 982**（浏览器半区 251 → 319，新增真浏览器抽屉 17 条） |
-| 数据一致性 | 508 | 508（一条没动：这一轮没碰人设数据） |
+| 版本 / tag | `5.62.0` / 14 个 tag | `5.63.0` / **15 个 tag**（`v5.51.0` … `v5.63.0`） |
+| 新功能 | 木抽屉 + 普利凯特戒 | **乱码层**：戒指不在盒里时角色台词化け、放回逐字还原（`startMojibakeStage()`，见 §7.5） |
+| 新素材 | `assets/ring.png` 24×23、`assets/wood.png` 16×16 | 无新素材（化け层是纯文本变换，不加图） |
+| 闸门 | 508 / 982 | **508 / 1033**（浏览器半区 319 → 363，真浏览器抽屉 17 → 24） |
+| 数据一致性 | 508 | 508（一条没动：两轮都没碰人设数据） |
 
 ### 0.2 为什么要有这份交接
 
@@ -150,7 +151,7 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 
 ---
 
-## 7.5 浮层：木抽屉与戒指（第 204 轮）
+## 7.5 浮层：木抽屉、戒指，与乱码层（第 204–205 轮）
 
 `client.js` 里除了皮肤与人设卡，还有一块**与数据无关的交互浮层**，改它之前先读这一节。
 
@@ -161,7 +162,10 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 | 物理 | `ringStep` / `ringThrow` / `ringRescue` | 参数在 `RING_PHYS`：重力 2200、反弹 0.34、落地摩擦 3.2、静止阈值 90 / 8、空气阻力 1.1 / 0.35、速度上限 2600 |
 | 状态 | `localStorage['dsh-blacksouls:ring']` | `stored` / `out`，刷新保持；默认 `stored`（外观与 5.61.0 一致） |
 | 效果开关 | `<html data-dsbs-ring-mode="out">` | **不要再用 `data-dsbs-ring`**：那个名字是戒指本体元素的属性，撞名会让 `querySelector` 先命中 `<html>` |
-| 闸门 | `tools/check_client.mjs` 第 37–41 段 + `tools/check_ring_dom.mjs` | 改常量会被第 40/41 段抓住（它从源码读 `RING_ART/DRAWER/RING_PHYS`，不在测试里抄第二份） |
+| 乱码层 | `client.js` 的 `startMojibakeStage()`（`pointInBox()` 之后） | 戒指一离开木盒就开：给对话区挂 `MutationObserver`，每个文本节点的原文存进 `WeakMap`，`mojibakeText()` 永远基于原文重算 → 化け多少次都不会二次化け，还原逐字。开关由 `paintMode()` 里的 `moji.set(state.mode === 'out')` 驱动；换人设走 `setPortrait()` → `syncMojibake()` |
+| 豁免名单 | `MOJIBAKE_KEEP_NAMES` | 16 人（玛丽·安/梅贝尔/诺登/雏鸟/紫夜/琳达梅尔/兰洁莉娜/卡纳奇/格尔达/莱登/洛德/维多利亚/尤妮丝/海因/小红帽/普利凯特）+ 用户口径别名（玛丽安/兰杰莉娜/格兰达）。名字先过 `saneKey()` 剥括号注与间隔点。**普利凯特本人必须豁免**——atwiki 的 SEN 表里她就在豁免名单里 |
+| 判归属 | `sideOf(node)` + `MOJIBAKE_USER_SEL` / `MOJIBAKE_SELF_SEL` | 命中 self（抽屉/戒指/picker/recap/plate/face/composer/box）不动；命中 user（`[data-message-bubble]` / `[data-chat-flow-kind="user"]` / `[contenteditable]`）算用户侧（`MOJIBAKE_USER = false` 不化け）；其余全算角色侧。这两个属性是**翻 `app.asar` 数出来的宿主事实**，别自己发明类名（`userStack` 就踩过） |
+| 闸门 | `tools/check_client.mjs` 第 37–42 段 + `tools/check_ring_dom.mjs` | 改常量会被第 40/41/42 段抓住（它从源码读 `RING_ART/DRAWER/RING_PHYS/MOJIBAKE_*`，不在测试里抄第二份） |
 
 无头 Edge 的两个坑（`check_ring_dom.mjs` 的文件头有注释）：**没有合成器帧**（`requestAnimationFrame` 只回调一次，测试页里换成 `setTimeout(cb,16)`）、**虚拟时间里 CSS 过渡不出帧**（断言量目标值，别量 `getBoundingClientRect`）。
 
@@ -194,7 +198,7 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 |---|---|
 | ~~**D：第 50 张卡（普利凯特·赤之偶像）**~~ | **已完成（第 203 轮，5.61.0）**。实况见 §9.1；`DETAIL.md` 的「第 203 轮」写了取舍与变异验证 |
 | GitHub Release | **已补齐（第 203 轮补齐历史、第 204 轮跟上）**：远端 tag **14 个**（`v5.51.0` … `v5.62.0`）与网页 Release 14 个一一对应（`v5.62.0` = <https://github.com/jw114514815/dsh-blacksouls/releases/tag/v5.62.0>）。补法见 §10.1（token 从 `git credential fill` 取；后续版本的正文用 `tools/_r203_backlog.py` 的套路从 CHANGELOG 段自动生成） |
-| **抽屉的「某个效果」** | **等用户定义**（第 204 轮）。用户原话：戒指放进抽屉「可以关掉某个效果」、拿出来「会触发某个效果」，具体是什么「还未确定，等完成之后我再跟你说明」。现在接的是占位：戒指在外面时输入框与头像框镶一圈暖光（`html[data-dsbs-ring-mode="out"]` 两条 CSS），收回就灭。**挂点已经留好**：`startRingStage()` 里的 `storeRing()` 与 `takeRing()` 各有一处 `reportDiag`，把它们换成真效果即可；`examples` 见 DETAIL 第 204 轮第六节「这条门查不到什么」第 4 条 |
+| ~~**抽屉的「某个效果」**~~ | **已实现（第 205 轮，5.63.0）**：用户 m01756 定义 = 戒指不在木盒里时，除 16 人豁免名单外，浮窗里的角色只能说乱码，且即时可逆。落地为 `startMojibakeStage()`（§7.5）。第 204 轮那个「暖光」还在（`html[data-dsbs-ring-mode="out"]` 的两条 CSS），现在降级成附带提示，真正的效果是化け |
 | 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
 | 选题池 | A（短引普查）、C（sources 同源与可达性）、B（引文代表性）、E（译名裁决）、D（第 50 张卡）已分别在第 199–203 轮完成。新选题看 `docs/DETAIL.md` 每轮末尾的「这条门查不到什么」——那里列的才是当前没有任何断言在管的角落（第 203 轮又留了 4 条） |
 

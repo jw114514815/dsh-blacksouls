@@ -10,7 +10,7 @@
  * 当成一条断言来跑——以前只靠 build_personas.py 里的一次性扫描，容易忘。
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { resolve, dirname, join } from 'node:path'
+import { resolve, dirname, join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

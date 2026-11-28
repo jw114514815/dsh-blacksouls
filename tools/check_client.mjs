@@ -103,6 +103,56 @@ function extractConst(name) {
   throw new Error(`const ${name} 的表达式没有结尾`)
 }
 
+/**
+ * 抠 `const NAME = ...` 的**源码**。IIFE 型常量（`(() => { … })()`）不能求值成数据塞进
+ * JSON，只能把源码原样搬进沙箱里跑一遍——否则 `extractConst` 返回的是"造东西的函数"，
+ * 后面一调就静默降级。
+ */
+function extractConstSrc(name) {
+  const head = new RegExp(`(^|\\n)    const ${name} = `)
+  const match = head.exec(SRC)
+  if (!match) throw new Error(`client.js 里找不到 const ${name} =`)
+  const start = match.index + match[0].length
+  let depth = 0
+  let inString = null
+  let i = start
+  while (i < SRC.length) {
+    const ch = SRC[i]
+    if (inString) {
+      if (ch === '\\') { i += 2; continue }
+      if (ch === inString) inString = null
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      inString = ch
+    } else if (ch === '{' || ch === '[' || ch === '(') {
+      depth += 1
+    } else if (ch === '}' || ch === ']' || ch === ')') {
+      depth -= 1
+      if (depth === 0) {
+        // IIFE 尾巴上的 `()` 在闭环之后，得一并带走
+        let end = i + 1
+        for (;;) {
+          let j = end
+          while (j < SRC.length && (SRC[j] === ' ' || SRC[j] === '\n' || SRC[j] === '\t')) j += 1
+          if (SRC[j] !== '(') break
+          let d = 0
+          while (j < SRC.length) {
+            const c = SRC[j]
+            if (c === '(') d += 1
+            else if (c === ')') { d -= 1; if (d === 0) { j += 1; break } }
+            j += 1
+          }
+          end = j
+        }
+        return SRC.slice(start, end)
+      }
+    } else if ((ch === '\n' || ch === ';') && depth === 0) {
+      return SRC.slice(start, i)
+    }
+    i += 1
+  }
+  throw new Error(`const ${name} 的表达式没有结尾`)
+}
+
 /* ── 1. faceGroups / pickerGroups：外部分类不能被空列表吃掉 ──────────── */
 // pickerGroups 现在会拼上只读参考分类：把 refOnlyItems 真实实现 + 空的 refsOrphans / translate 壳子一并注入
 const refsApiForGroups = loadFns(['refOnlyItems'])
@@ -1278,6 +1328,80 @@ await (async () => {
   check('指针：抽屉进/出靠 pointerenter/pointerleave', SRC.includes("root.addEventListener('pointerenter', onEnter)") && SRC.includes("root.addEventListener('pointerleave', onLeave)"))
   check('落盘：戒指状态记在 RING_KEY', SRC.includes('writeStore(RING_KEY,'))
   check('兜底：掉出去会拉回中心', SRC.includes('state.pos = ringRescue(bounds, size)'))
+}
+
+// ── 第 42 段：乱码层（第 205 轮）──────────────────────────────────
+{
+  const keepNames = extractConst('MOJIBAKE_KEEP_NAMES')
+  const keepUser = extractConst('MOJIBAKE_USER')
+  // IIFE 常量只能搬源码进沙箱（extractConst 求值拿到的是"造解码器的函数"）
+  const M = new Function([
+    `const MOJIBAKE_DECODER = ${extractConstSrc('MOJIBAKE_DECODER')}`,
+    `const MOJIBAKE_ASCII = ${extractConstSrc('MOJIBAKE_ASCII')}`,
+    `const MOJIBAKE_KEEP_NAMES = ${JSON.stringify(keepNames)}`,
+    `const MOJIBAKE_USER = ${JSON.stringify(keepUser)}`,
+    extractFn('saneKey'),
+    'const MOJIBAKE_KEEP = new Set(MOJIBAKE_KEEP_NAMES.map(saneKey))',
+    extractFn('keepSane'),
+    extractFn('mojibakeText'),
+    'return { mojibakeText, keepSane, saneKey, MOJIBAKE_KEEP_NAMES, MOJIBAKE_KEEP, MOJIBAKE_ASCII }',
+  ].join('\n'))()
+
+  const kana = (s) => Array.from(String(s)).filter((ch) => ch >= '\uFF61' && ch <= '\uFF9F').length
+  const zh = '普利凯特是第二代赤之女王哦。暴君的政策什么的怠慢傲慢。'
+  const garbled = M.mojibakeText(zh)
+
+  check('乱码：中文一句会被改成另一种字', garbled !== zh && Boolean(garbled), garbled)
+  check('乱码：改完满是半角片假名（BLACK SOULS II 那种观感）', kana(garbled) >= 8, String(kana(garbled)))
+  check('乱码：同一句化け两次结果一样（可复现）', M.mojibakeText(zh) === garbled)
+  check('乱码：空串与纯空白原样返回', M.mojibakeText('') === '' && M.mojibakeText('   ') === '   ')
+  check('乱码：空值不炸', M.mojibakeText(null) === '' && M.mojibakeText(undefined) === '')
+  const ascii = M.mojibakeText('The ring is out of the drawer.')
+  check('乱码：英文也落进半角片假名区（不会露原样）', kana(ascii) >= 12 && !/[a-z]/i.test(ascii), ascii)
+  check('乱码：ASCII 映射表正好覆盖 0x21-0x7e', M.MOJIBAKE_ASCII.length === 0x7e - 0x21 + 1)
+
+  check('豁免：名单正好 16 位', M.MOJIBAKE_KEEP_NAMES.slice(0, 16).length === 16, String(M.MOJIBAKE_KEEP_NAMES.length))
+  for (const name of ['玛丽·安', '梅贝尔', '诺登', '雏鸟', '紫夜', '琳达梅尔', '兰洁莉娜', '卡纳奇',
+    '格尔达', '莱登', '洛德', '维多利亚', '尤妮丝', '海因', '小红帽', '普利凯特']) {
+    check(`豁免：${name} 戒指在外也照常说话`, M.keepSane(name) === true)
+  }
+  for (const alias of ['玛丽安', '兰杰莉娜', '格兰达']) {
+    check(`豁免：用户口径的写法「${alias}」也认`, M.keepSane(alias) === true)
+  }
+  check('豁免：不在名单里的人要化け（克缇）', M.keepSane('克缇') === false)
+  check('豁免：空名字要化け（不知道是谁就往坏里算）', M.keepSane('') === false)
+  check('豁免：剥掉括号注再比对（罗莉娜（长女）→ 罗莉娜）', M.saneKey('罗莉娜（长女）') === '罗莉娜')
+  check('豁免：括号注不妨碍本人豁免（玛丽·安（礼物））', M.keepSane('玛丽·安（礼物）') === true)
+  check('豁免：用户自己那侧默认不化け（MOJIBAKE_USER=false）', keepUser === false)
+
+  // 名单里的人必须都是真卡名 —— 名单写错一个字，这条就红
+  const cards = Object.keys(JSON.parse(readFileSync(join(PKG, 'assets/personas/index.json'), 'utf8')))
+  const missKeep = ['玛丽·安', '梅贝尔', '诺登', '雏鸟', '紫夜', '琳达梅尔', '兰洁莉娜', '卡纳奇',
+    '格尔达', '莱登', '洛德', '维多利亚', '尤妮丝', '海因', '小红帽', '普利凯特'].filter((n) => !cards.includes(n))
+  check('豁免：16 个名字都是真卡名（写错一个字就红）', missKeep.length === 0, missKeep.join('/'))
+
+  // 接线：化け层得真挂在浮层上，而不是写了一段没人调的代码
+  check('接线：`startRingStage` 里起了化け层', SRC.includes('const moji = startMojibakeStage()'))
+  check('接线：`paintMode` 按戒指在不在木盒里切换', SRC.includes("moji.set(state.mode === 'out')"))
+  check('接线：换人设立刻重算（`setPortrait`）', /function setPortrait\([\s\S]{0,600}syncMojibake\(\)/.test(SRC))
+  check('接线：卸载时把化け的字还原（`moji.dispose()`）', SRC.includes('moji.dispose()'))
+  check('接线：诊断里记了化け的开关', SRC.includes("reportDiag('moji'"))
+  for (const fn of ['garbled:', 'resyncMojibake:']) {
+    check(`API：暴露了 ${fn}`, SRC.includes(fn))
+  }
+  check('接线：`mojibake()` 认豁免（戒指在外但说话的是普利凯特时不算在化け）',
+    /mojibake: \(\) => \{[\s\S]{0,400}keepSane\(/.test(SRC))
+
+  /* 归属判据必须是宿主真实存在的标记，不能自己发明一个（第 205 轮踩过：先写成 userStack，
+   * 真机上根本不化け）。DSH 只给用户气泡挂 data-message-bubble，用户行带 data-chat-flow-kind="user"。 */
+  const userSel = String(extractConst('MOJIBAKE_USER_SEL'))
+  const selfSel = String(extractConst('MOJIBAKE_SELF_SEL'))
+  check('标记：用户侧认宿主的真标记', userSel.includes('[data-message-bubble]')
+    && userSel.includes('[data-chat-flow-kind="user"]'), userSel)
+  check('标记：自己的 UI 不会被化け', ['[data-dsbs-drawer]', '[data-dsbs-ring]', '[data-dsbs-recap]', '[data-dsbs-plate]']
+    .every((piece) => selfSel.includes(piece)), selfSel)
+  check('标记：归属靠 closest 真判（不是看类名猜）', /const sideOf = \(node\) =>/.test(SRC)
+    && /shouldGarble\(side\)/.test(SRC) && SRC.includes('el.closest(MOJIBAKE_USER_SEL)'))
 }
 
 console.log(`\n✓ check_client: ${passed} passed, ${failed} failed`)
