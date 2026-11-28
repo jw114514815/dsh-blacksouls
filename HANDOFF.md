@@ -1,14 +1,14 @@
 # 交接文档 — dsh-blacksouls
 
 > 写给接手的会话/人。**以工作区实际文件为准**，不要相信任何旧笔记或历史摘要。
-> 最后一次核对：5.52.0 / HEAD `7f42d2c` / `check_data 482` + `check.mjs 871` 双绿。
+> 最后一次核对：5.53.0 / HEAD `5e31644` / `check_data 486` + `check.mjs 875` 双绿。
 
 ---
 
 ## 0. 三十秒摘要
 
 - 这是 **DeepSeek Harness 的一个 bundle 插件**：换皮（BLACK SOULS II 的玫瑰边框、牌背、游戏原字体、角色头像胶囊、点评浮窗）+ 把 49 张角色人设卡注入到「点评」浮窗的 system prompt 里。
-- 同时它是一个**有闸门的数据工程**：49 张卡、55 个字段、122 条关系、136 条台词样例，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 482 + 871 条机器断言。
+- 同时它是一个**有闸门的数据工程**：49 张卡、55 个字段、122 条关系、136 条台词样例，全部由 `tools/` 下的生成链从 `tools/personas_src.json` 生成，配 486 + 875 条机器断言。
 - 三条最容易犯的错：① 直接改 `assets/personas/index.json`（产物，会被覆盖）；② 所有 Python 脚本必须 `py -u`（Electron 不认 `.py`）；③ 加渲染元素前先 grep 两个 check 脚本有没有在数那个 class。
 
 ---
@@ -20,7 +20,7 @@
 | 插件 | `index.js`（Host 九组路由）、`client.js`（注入 CSS/JS）、`cordis.patch.yml`（`skin: souls` / `showSkins: true`）、`locale/`、`icon.svg` |
 | 数据 | `tools/personas_src.json`（**唯一底稿**，212 KB）→ 六步生成 → `assets/personas/index.json`（815 KB）+ `docs/personas.html`（908 KB） |
 | 素材 | `assets/frame.png` `bg.png` `suit.png` `window.png` `pattern.png`（全部从游戏 `Window.png` 切/染）、`assets/faces/g001…g049.png`、`assets/fonts/lolita-{main,ext}.woff2`、`assets/lines/index.json`（台词行数与 tag，无原文） |
-| 文档 | `docs/DETAIL.md`（598 KB / 14,297 行，逐轮开发记录，最大的一份）、`docs/persona_{schema,fields,matrix,audit}.md`、`docs/residue_audit.md`、`docs/lines.html`、`docs/personas.html`、`docs/preview-*.webp`（215 张预览图） |
+| 文档 | `docs/DETAIL.md`（609 KB / 14,434 行，逐轮开发记录，最大的一份）、`docs/persona_{schema,fields,matrix,audit}.md`、`docs/residue_audit.md`、`docs/lines.html`、`docs/personas.html`、`docs/preview-*.webp`（215 张预览图） |
 | 物料 | `docs/promo/dsh-blacksouls-promo.mp4`（2:04）+ `dsh-blacksouls-poster.png` |
 
 运行时状态落在 `state/`（`_state.json`、`_diag.log`、`_font.log`），**已被 gitignore，不要提交**。
@@ -83,13 +83,13 @@ py -u tools/verify_personas.py         # 15 步流水线，写 persona_pairs.md 
 ```powershell
 $env:ELECTRON_RUN_AS_NODE = '1'
 $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
-& $exe tools\check_data.mjs     # 482 passed, 0 failed
-& $exe tools\check.mjs          # 合计 871 passed（含真浏览器焦点 9 + 数据一致性 482）
+& $exe tools\check_data.mjs     # 486 passed, 0 failed
+& $exe tools\check.mjs          # 合计 875 passed（含真浏览器焦点 9 + 数据一致性 486）
 ```
 
 `check.mjs` 里的「真浏览器焦点 9 条」会用无头 Edge 真跑 `focusDescriptor/focusPolicy/stopIdOf`，不是 mock。
 
-**当前基线：482 / 871。** 加一张卡、加一个字段、加一条断言都会让 482 涨，改完记得同步更新本文与 `CHANGELOG.md`。
+**当前基线：486 / 875。** 加一张卡、加一个字段、加一条断言都会让 486 涨，改完记得同步更新本文与 `CHANGELOG.md`。
 
 ---
 
@@ -122,12 +122,13 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 1. **「拿局部当全部」——第 7 次了。** 把过滤后的池子当全集（`tagged_lines` 比 `docs/lines.html` 的 `red` 更严；`sampleLines` 只用前 12 字做子串匹配，会撞前置相似句）。**先读生成器源码确认口径，再算数。**
 2. **先定靶子后取证。** 想改 `pick_samples` 的算法，读完才发现那段代码不在执行路径上。**先 grep 调用点。**
 3. **中文改动别用 pwsh here-string。** 会 `MissingEndParenthesisInMethodCall`、全角标点乱码。用 `write`/`edit` 工具，或写 `.py` 用 `io.open(..., encoding="utf-8", newline="\n")` 做替换。
-4. **`docs/DETAIL.md` 是纯 LF**（14,297 个裸 LF）。写回必须 `newline="\n"`，用 CRLF 会整文件 diff。
+4. **`docs/DETAIL.md` 是纯 LF**（14,434 个裸 LF）。写回必须 `newline="\n"`，用 CRLF 会整文件 diff。
 5. **`bump` 要等。** `& $exe tools/bump.mjs 5.x.y 2>&1 | Out-String`，不加管道会提前返回，`client.js` 停在旧版本。
 6. **抽帧质检取镜头中段。** 视频 `HOLD=125 / FADE=9 @15fps` 下第 k 帧落在哪个镜头要自己算；抽到淡化帧会误判成「叠影 bug」（为此白试过三组 GIF `disposal` 参数）。
 7. **Pillow 读回 GIF 不可信。** 要验画面用 `msedge --headless=new --screenshot` 打开文件截图，或在保存前 `frames[k].save()` dump 真帧。
 8. **构建产物会「抖」。** 同一份底稿两次构建，`index.json` 里会出现 `relations[*].why.scenes` 的「剧情/战斗」互换——集合交集迭代随 `PYTHONHASHSEED` 变（第 194 轮修掉，改按台词档出现顺序取）。看到与改动无关的 diff 先怀疑生成器，别当成自己改坏了。
 9. `state/_state.json` 里的 `skin: candle` 是运行时状态，和代码里的默认值 `souls` 不是一回事。
+10. **「数笔画」当判据两个方向都会错。** 用「非 GB 汉字 >= 3 个」判一条社区条目是不是照抄原文，结果漏标 4 条（繁体只剩一两个字）、误标 2 条（我们自己写的归纳偏偏用了繁体）。判「是不是原文」只有一个可靠办法：拿 `tools/_reko_sections.json` 的语料剥掉标点逐字核。
 
 ---
 
@@ -135,8 +136,8 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 
 | 项 | 说明 |
 |---|---|
-| 第 195–198 轮 | 原定排期里剩下的四项：繁体 311 字收口（需要一张 opencc 级对照表，独立一轮）/ `relations` 的 `direction`·`agreeKind`·`quoteLine` 与 `tieAlignment` 交叉核 / `checkedTitles` 与 sources URL 抽查 / `title`·`aliases` 撞名全库扫描。（第 194 轮 `storyBasisNote` 已完成） |
-| GitHub Release | 本地 tag `v5.52.0` 已打，**push 没成功**（`Recv failure: Connection was reset`，本机到 GitHub 不通，需换网络重试 `git push origin main` 与 `git push origin v5.52.0`）；网页上的 Release 还没建：`https://github.com/jw114514815/dsh-blacksouls/releases/new` |
+| 第 196–198 轮 | 排期里剩下的三项：`relations` 的 `direction`·`agreeKind`·`quoteLine` 与 `tieAlignment` 交叉核 / `checkedTitles` 与 sources URL 抽查 / `title`·`aliases` 撞名全库扫描。（第 194 轮 `storyBasisNote`、第 195 轮繁体收口已完成） |
+| GitHub Release | tag `v5.53.0` 已在远端（`git ls-remote --tags origin` 见 `refs/tags/v5.53.0`）；网页上的 Release 还没建：`https://github.com/jw114514815/dsh-blacksouls/releases/new`。`git push` 偶发 `Recv failure: Connection was reset`，重试一次就过——别急着改配置 |
 | 真机焦点流 | `GET /api/v1/diag?tag=focus` 长期 0 条（Windows 前台锁使合成输入进不去），需要人工按 Tab/Esc 走一遍 |
 | 4 字以下的引文 | 第 194 轮的门跳过「爱丽丝」「一起」这类短引（会撞遮蔽行），story 里还有多少条短引没被核过，没数 |
 
@@ -147,14 +148,14 @@ $exe = 'D:\Programs\DeepSeek Harness\DeepSeek Harness.exe'
 ```powershell
 # 1. 更新 CHANGELOG.md（对外可见的变化，逐轮开发细节写 docs/DETAIL.md）
 # 2. 改版本：会同时改 package.json / index.js / client.js 三处
-& $exe tools/bump.mjs 5.52.0 2>&1 | Out-String
+& $exe tools/bump.mjs 5.53.0 2>&1 | Out-String
 # 3. 重建 + 双 check（见第 4、5 节），必须全绿
 # 4. 提交并打 tag
 git add -A
 git commit -m "feat: ..."
-git tag -a v5.52.0 -m "v5.52.0"
+git tag -a v5.53.0 -m "v5.53.0"
 git push origin main
-git push origin v5.52.0
+git push origin v5.53.0
 ```
 
 版本号在 `package.json`、`index.js`、`client.js` 三处必须一致，`check.mjs` 有一条断言专门查这个。
